@@ -237,18 +237,17 @@ class ConfigManagerTest {
    }
 
    @Test
-   void unparseableTextThatStillParsesIsNotKept() throws IOException{
-      // Pins current behaviour: booleans, enums and lists turn bad text into a value instead of failing, so the
-      // original text is replaced on save
+   void invalidBooleanEnumAndListTextIsReportedAndKept() throws IOException{
       writeFile("enabled = yes", "mode = fourth", "ids = 1, x");
       ConfigManager config = manager();
-      assertFalse(config.getBoolean(enabledSetting));
+      assertTrue(config.getBoolean(enabledSetting));
       assertEquals(Mode.FIRST_MODE, config.getValue(modeSetting));
       assertEquals(List.of(1, 2), config.getIntList(idsSetting));
       List<String> lines = readFile();
-      assertTrue(lines.contains("enabled = false"));
-      assertTrue(lines.contains("mode = first"));
-      assertTrue(lines.contains("ids = 1, 2"));
+      assertTrue(lines.contains("enabled = yes"));
+      assertTrue(lines.contains("mode = fourth"));
+      assertTrue(lines.contains("ids = 1, x"));
+      assertEquals(3, lines.stream().filter(line -> line.startsWith("# Invalid value")).count());
    }
 
    @Test
@@ -338,12 +337,11 @@ class ConfigManagerTest {
    }
 
    @Test
-   void onSetDoesNotFireWhenTheFileIsMissing(){
-      // Pins current behaviour: a missing file assigns the defaults directly
+   void onSetFiresForTheDefaultWhenTheFileIsMissing(){
       List<Integer> seen = new ArrayList<>();
       power.setOnSet(seen::add);
       manager();
-      assertEquals(List.of(), seen);
+      assertEquals(List.of(5), seen);
    }
 
    @Test
@@ -423,8 +421,8 @@ class ConfigManagerTest {
       assertEquals(List.of(1.0, 2.9), config.getDoubleList(wordsSetting));
       assertEquals(List.of(1.0f, 2.9f), config.getFloatList(wordsSetting));
       assertEquals(List.of(false, false, false, true, false, false), config.getBooleanList(wordsSetting));
-      // Text elements match the Java name, so "first" (FIRST_MODE's serialized name) is skipped
-      assertEquals(List.of(Mode.THIRD), config.getEnumList(wordsSetting, Mode.class));
+      // Text elements match the Java name or the serialized name
+      assertEquals(List.of(Mode.THIRD, Mode.FIRST_MODE), config.getEnumList(wordsSetting, Mode.class));
    }
 
    @Test

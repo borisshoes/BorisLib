@@ -61,6 +61,10 @@ public final class PlayerObjectStore {
       final Map<String, Map<String, CompoundTag>> raw = new ConcurrentHashMap<>();
       // Root tag of the last file read or written, used as the fallback for a key that fails to encode
       volatile CompoundTag lastSaved = null;
+      // Root recovered from .dat_old because the main file was unreadable: the encode fallback until the first write
+      volatile CompoundTag recovered = null;
+      // The main file exists but could not be read, so the next write must not rotate it over the good .dat_old
+      volatile boolean mainUnreadable = false;
       // Backup raw data loaded lazily for recovery purposes
       Map<String, Map<String, CompoundTag>> backupRaw = null;
       boolean backupLoaded = false;
@@ -268,7 +272,9 @@ public final class PlayerObjectStore {
          if(root != null){
             e.lastSaved = root;
          }else{
+            e.mainUnreadable = Files.exists(file(id));
             root = readWithBackup(id);
+            e.recovered = root;
          }
          if(root == null) return e;
          try{
@@ -516,6 +522,12 @@ public final class PlayerObjectStore {
          out.put(key.modId(), modTag);
       }
       modTag.put(key.key(), encoded);
+      // A stash made this session is not in the last file yet, and would otherwise only survive in .dat_old
+      String stashKey = key.key() + DataKey.UNDECODABLE_SUFFIX;
+      Map<String, CompoundTag> modRaw = e.raw.get(key.modId());
+      if(modRaw != null && !modTag.contains(stashKey) && modRaw.get(stashKey) instanceof CompoundTag stash){
+         modTag.put(stashKey, stash);
+      }
       if(out.equals(last)) return;
       writeFile(u, e, out);
    }
@@ -538,10 +550,20 @@ public final class PlayerObjectStore {
          
          // Rotate: main -> backup (only if main exists and is valid)
          if(Files.exists(main)){
-            try{
-               Files.move(main, backup, StandardCopyOption.REPLACE_EXISTING);
-            }catch(Exception ex){
-               BorisLib.LOGGER.warn("Failed to create backup for player {}, continuing anyway: {}", u, ex.getMessage());
+            if(e.mainUnreadable){
+               // Rotating would replace the good .dat_old the data was recovered from with the broken file, so the
+               // broken file is set aside for inspection instead
+               try{
+                  Files.move(main, dir.resolve(u + ".dat_corrupt"), StandardCopyOption.REPLACE_EXISTING);
+               }catch(Exception ex){
+                  BorisLib.LOGGER.warn("Failed to set aside unreadable data file for player {}: {}", u, ex.getMessage());
+               }
+            }else{
+               try{
+                  Files.move(main, backup, StandardCopyOption.REPLACE_EXISTING);
+               }catch(Exception ex){
+                  BorisLib.LOGGER.warn("Failed to create backup for player {}, continuing anyway: {}", u, ex.getMessage());
+               }
             }
          }
          
@@ -550,6 +572,8 @@ public final class PlayerObjectStore {
          // Copied: out holds tags that mods' writeNbt may keep and mutate later, which would make a changed save
          // compare equal and be skipped
          e.lastSaved = out.copy();
+         e.recovered = null;
+         e.mainUnreadable = false;
          BorisLib.LOGGER.debug("Successfully saved player data for {}", u);
       }catch(Exception ex){
          BorisLib.LOGGER.error("Failed to save player data for {}: {}", u, ex.getMessage());
@@ -561,10 +585,10 @@ public final class PlayerObjectStore {
       }
    }
    
-   /** Last-persisted NBT for a key, from the last file this store read or wrote for the player. */
+   /** Last-persisted NBT for a key, from the last file this store read or wrote (or recovered) for the player. */
    @Nullable
    private static CompoundTag previousFor(Entry e, String modId, String key){
-      CompoundTag last = e.lastSaved;
+      CompoundTag last = e.lastSaved != null ? e.lastSaved : e.recovered;
       if(last == null) return null;
       CompoundTag prevKey = last.getCompoundOrEmpty(modId).getCompoundOrEmpty(key);
       return prevKey.isEmpty() ? null : prevKey;
@@ -602,24 +626,30 @@ public final class PlayerObjectStore {
    }
    
    /**
-    * Lists all player UUIDs that have data files on disk.
+    * Lists all player UUIDs that have data files on disk, including players whose only readable file is the backup.
     * Used by allPlayerDataFor to discover offline players that aren't in the cache.
     */
    public java.util.Set<UUID> listAllStoredUuids(){
       java.util.Set<UUID> uuids = new java.util.HashSet<>(cache.keySet());
       if(Files.isDirectory(dir)){
          try(var stream = Files.list(dir)){
-            stream.filter(p -> p.toString().endsWith(".dat"))
-                  .forEach(p -> {
-                     String name = p.getFileName().toString();
-                     // Strip ".dat" suffix to get UUID string
-                     String uuidStr = name.substring(0, name.length() - 4);
-                     try{
-                        uuids.add(UUID.fromString(uuidStr));
-                     }catch(IllegalArgumentException ignored){
-                        // Not a valid UUID filename, skip
-                     }
-                  });
+            stream.forEach(p -> {
+               String name = p.getFileName().toString();
+               // Strip the ".dat" or ".dat_old" suffix to get the UUID string
+               String uuidStr;
+               if(name.endsWith(".dat")){
+                  uuidStr = name.substring(0, name.length() - 4);
+               }else if(name.endsWith(".dat_old")){
+                  uuidStr = name.substring(0, name.length() - 8);
+               }else{
+                  return;
+               }
+               try{
+                  uuids.add(UUID.fromString(uuidStr));
+               }catch(IllegalArgumentException ignored){
+                  // Not a valid UUID filename, skip
+               }
+            });
          }catch(Exception e){
             BorisLib.LOGGER.warn("Failed to list player data directory: {}", e.getMessage());
          }

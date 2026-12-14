@@ -107,6 +107,22 @@ public class SequenceGameTests {
    }
 
    @GameTest(maxTicks = 40)
+   public void hurtCooldownIsNotRestoredAsPermanentInvulnerability(GameTestHelper helper){
+      ServerPlayer player = survivalPlayer(helper);
+      // Just hit: isInvulnerable() is true for the cooldown, but the player is not permanently invulnerable
+      player.setInvulnerableTime(20);
+      helper.assertTrue(player.isInvulnerable(), "hurt cooldown counts as invulnerable");
+      helper.assertTrue(SequenceManager.start(player, new RecordingSequence(player.getUUID(), -1, false)), "sequence started");
+      helper.assertTrue(!snapshot(player).wasInvulnerable(), "snapshot records only permanent invulnerability");
+
+      helper.runAfterDelay(2, () -> {
+         SequenceManager.cancel(player);
+         assertRestored(helper, player);
+         helper.succeed();
+      });
+   }
+
+   @GameTest(maxTicks = 40)
    public void hooksRunInOrderUntilTheDurationEnds(GameTestHelper helper){
       ServerPlayer player = survivalPlayer(helper);
       RecordingSequence sequence = new RecordingSequence(player.getUUID(), 3, false);

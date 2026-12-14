@@ -2,18 +2,14 @@ package net.borisshoes.borislib.gametest;
 
 import net.borisshoes.borislib.BorisLib;
 import net.borisshoes.borislib.conditions.Condition;
-import net.borisshoes.borislib.datastorage.DataAccess;
 import net.borisshoes.borislib.datastorage.DataKey;
 import net.borisshoes.borislib.datastorage.DataRegistry;
 import net.fabricmc.api.ModInitializer;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.minecraft.core.Holder;
-import net.minecraft.gametest.framework.GameTestServer;
 import net.minecraft.resources.Identifier;
 
 /**
- * Entrypoint of the gametest mod: registers the condition and data keys the tests use and makes BorisLib usable on
- * the headless gametest server.
+ * Entrypoint of the gametest mod: registers the condition and data keys the tests use.
  */
 public class BorisLibGameTests implements ModInitializer {
 
@@ -27,14 +23,7 @@ public class BorisLibGameTests implements ModInitializer {
 
    @Override
    public void onInitialize(){
-      // BorisLib only learns about the server from its dedicated and integrated server mixins, and the gametest server
-      // is neither. Do here what DedicatedServerMixin does, before SERVER_STARTED needs it.
-      ServerLifecycleEvents.SERVER_STARTING.register(server -> {
-         if(server instanceof GameTestServer && BorisLib.SERVER == null){
-            BorisLib.SERVER = server;
-            DataAccess.onServerStarted(server);
-         }
-      });
+      // The fields above register everything when the class loads
    }
 
    public static Identifier id(String path){

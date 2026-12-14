@@ -41,28 +41,29 @@ public final class CameraPath {
    // ─────────────────────────────── evaluate ────────────────────────────────
    
    /**
-    * Evaluates the path at the given normalised time {@code t}, clamped to [0, 1].
-    * Returns a {@link CameraPathSample} with the interpolated position, yaw, and pitch.
+    * Evaluates the path at the given normalised time {@code t}, clamped to [0, 1] (NaN counts as 0).
+    * Returns a {@link CameraPathSample} with the interpolated position, yaw wrapped to [-180, 180), and pitch.
     */
    public CameraPathSample evaluate(double t){
-      t = Math.clamp(t, 0.0, 1.0);
+      // NaN would pass through the clamp and turn every coordinate of the sample into NaN
+      t = Double.isNaN(t) ? 0.0 : Math.clamp(t, 0.0, 1.0);
       int size = keyframes.size();
       
       if(size == 0) return CameraPathSample.ZERO;
       
       if(size == 1){
          CameraKeyframe k = keyframes.get(0);
-         return new CameraPathSample(k.position(), k.yaw(), k.pitch());
+         return sample(k.position(), k.yaw(), k.pitch());
       }
       
       // Clamp to first / last keyframe outside their range
       if(t <= keyframes.get(0).time()){
          CameraKeyframe k = keyframes.get(0);
-         return new CameraPathSample(k.position(), k.yaw(), k.pitch());
+         return sample(k.position(), k.yaw(), k.pitch());
       }
       if(t >= keyframes.get(size - 1).time()){
          CameraKeyframe k = keyframes.get(size - 1);
-         return new CameraPathSample(k.position(), k.yaw(), k.pitch());
+         return sample(k.position(), k.yaw(), k.pitch());
       }
       
       // Locate surrounding keyframe segment
@@ -107,10 +108,14 @@ public final class CameraPath {
          pitch = Mth.lerp((float) rotS, k0.pitch(), k1.pitch());
       }
       
-      return new CameraPathSample(pos, yaw, pitch);
+      return sample(pos, yaw, pitch);
    }
    
    // ─────────────────────────────── helpers ─────────────────────────────────
+   
+   private static CameraPathSample sample(Vec3 pos, float yaw, float pitch){
+      return new CameraPathSample(pos, Mth.wrapDegrees(yaw), pitch);
+   }
    
    /**
     * Apply the easing function for the given interpolation mode to local time {@code s}.

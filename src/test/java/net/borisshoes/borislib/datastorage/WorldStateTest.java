@@ -129,6 +129,18 @@ class WorldStateTest {
    }
 
    @Test
+   void failedEncodeAfterAnEmptySaveKeepsTheEmptySave(){
+      WorldState state = load(NbtFiles.root(key.modId(), key.key(), TestData.tag(5, "five")));
+      TestData data = state.getLive(Level.OVERWORLD, key);
+      data.writeNothing = true;
+      assertTrue(stored(encode(state)).isEmpty());
+      data.writeNothing = false;
+      data.throwOnWrite = true;
+      // The last saved value is the empty tag, not the value loaded at startup
+      assertTrue(stored(encode(state)).isEmpty());
+   }
+
+   @Test
    void dirtyCallbackMarksTheStateDirty(){
       WorldState state = load(NbtFiles.root(key.modId(), key.key(), TestData.tag(5, "five")));
       TestData data = state.getLive(Level.OVERWORLD, key);

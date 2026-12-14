@@ -74,6 +74,20 @@ public class MathUtils {
     * Checks if four points are co-linear (all lie on the same line).
     */
    private static boolean areColinear(Vec3 a, Vec3 b, Vec3 c, Vec3 d){
+      // Measure against the longer segment: a zero-length segment has no direction and would match everything
+      if(b.subtract(a).lengthSqr() < d.subtract(c).lengthSqr()){
+         Vec3 swapA = a;
+         Vec3 swapB = b;
+         a = c;
+         b = d;
+         c = swapA;
+         d = swapB;
+      }
+      if(b.subtract(a).lengthSqr() < 1e-9){
+         // Two points are only co-linear (mergeable) if they are the same point
+         return c.subtract(a).lengthSqr() < 1e-9 && d.subtract(a).lengthSqr() < 1e-9;
+      }
+      
       // Check if c and d are on the line defined by a-b
       Vec3 ab = b.subtract(a);
       Vec3 ac = c.subtract(a);
@@ -153,9 +167,12 @@ public class MathUtils {
     * @param start  The starting point of the line
     * @param end    The ending point of the line
     * @param blocks The set of BlockPos that define the valid region
+    * @param stepSize The distance between samples, which must be positive
     * @return true if the entire line is inside the block set, false otherwise
+    * @throws IllegalArgumentException if {@code stepSize} is not positive
     */
    public static boolean isLineInsideBlocks(Vec3 start, Vec3 end, Set<BlockPos> blocks, double stepSize){
+      if(!(stepSize > 0)) throw new IllegalArgumentException("stepSize must be positive, got " + stepSize);
       if(blocks.isEmpty()) return false;
       
       // Check start and end points
@@ -171,21 +188,21 @@ public class MathUtils {
       if(length < 0.001) return true; // Start and end are essentially the same point
       
       int steps = (int) Math.ceil(length / stepSize);
-      Vec3 step = direction.normalize().scale(stepSize);
       
-      Vec3 current = start;
       for(int i = 0; i <= steps; i++){
+         // The last sample lands exactly on the end point rather than a step past it
+         Vec3 current = start.add(direction.scale(Math.min(i * stepSize, length) / length));
          BlockPos currentBlock = BlockPos.containing(current);
          if(!blocks.contains(currentBlock)){
             return false;
          }
-         current = current.add(step);
       }
       
       return true;
    }
    
    public static boolean inCone(Vec3 center, Vec3 direction, double range, double closeWidth, double farWidth, Vec3 targetPos){
+      direction = direction.normalize(); // The apex offset must not depend on the direction's length
       final double angle = 2 * Math.atan2((.5 * (farWidth - closeWidth)), range);
       final double ha = angle / 2;
       final double ri = closeWidth / (2 * Math.sin(ha)); // Cone characteristics from given parameters
@@ -196,7 +213,7 @@ public class MathUtils {
       Vec3 uvr = targetPos.subtract(origin).normalize();      // finds the angle between cone axis and target
       double targetAngle = Math.acos(uvr.dot(u));
       double dist = targetPos.distanceTo(origin);
-      double scalProj = targetPos.subtract(center).dot(direction.normalize()); // Scalar projection to see if target is in front of player
+      double scalProj = targetPos.subtract(center).dot(direction); // Scalar projection to see if target is in front of player
       boolean inAngle = targetAngle <= ha;
       boolean inRadius = dist <= ro;
       boolean inFront = scalProj > 0;
@@ -241,7 +258,10 @@ public class MathUtils {
       y /= mag;
       z /= mag;
       
-      double r = maxRange * Math.cbrt(random.nextDouble(minRange / maxRange, 1));
+      // Uniform in volume between the two radii: the cube root maps [(min/max)^3, 1) onto [min, max)
+      double inner = Math.clamp(minRange / maxRange, 0.0, 1.0);
+      double innerCubed = inner * inner * inner;
+      double r = innerCubed < 1.0 ? maxRange * Math.cbrt(random.nextDouble(innerCubed, 1)) : maxRange;
       
       return new Vec3(x * r, y * r, z * r).add(center);
    }

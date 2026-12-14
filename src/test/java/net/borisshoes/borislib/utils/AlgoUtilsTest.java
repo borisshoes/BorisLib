@@ -99,7 +99,7 @@ class AlgoUtilsTest {
    @Test
    void randomlySpaceHandlesEmptyInputs(){
       assertTrue(AlgoUtils.randomlySpace(List.of(), 10, 1L).isEmpty());
-      assertTrue(AlgoUtils.randomlySpace(List.of("a"), 0, 1L).isEmpty());
+      assertThrows(IllegalArgumentException.class, () -> AlgoUtils.randomlySpace(List.of("a"), 0, 1L));
    }
 
    @Test
@@ -153,5 +153,17 @@ class AlgoUtilsTest {
       assertEquals(BLANK, AlgoUtils.getUUID("not a uuid"));
       assertEquals(BLANK, AlgoUtils.getUUID(""));
       assertEquals(BLANK, AlgoUtils.getUUID(null));
+   }
+
+   @Test
+   void randomlySpaceRejectsTooFewPositions(){
+      assertThrows(IllegalArgumentException.class, () -> AlgoUtils.randomlySpace(List.of("a", "b", "c"), 2, 1L));
+      assertEquals(3, AlgoUtils.randomlySpace(List.of("a", "b", "c"), 3, 1L).size());
+   }
+
+   @Test
+   void convertToBase64RejectsNonBinaryCharacters(){
+      assertThrows(IllegalArgumentException.class, () -> AlgoUtils.convertToBase64("2a"));
+      assertThrows(IllegalArgumentException.class, () -> AlgoUtils.convertToBase64("10 1"));
    }
 }

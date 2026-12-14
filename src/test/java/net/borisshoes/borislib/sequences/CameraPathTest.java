@@ -97,14 +97,9 @@ class CameraPathTest {
    }
 
    @Test
-   void nanTimeIsNotClamped(){
-      // NaN passes through the clamp, so the interpolated sample is NaN as well
-      CameraPathSample sample = line(InterpolationType.LINEAR).evaluate(Double.NaN);
-      assertTrue(Double.isNaN(sample.position().x));
-      assertTrue(Double.isNaN(sample.position().y));
-      assertTrue(Double.isNaN(sample.position().z));
-      assertTrue(Float.isNaN(sample.yaw()));
-      assertTrue(Float.isNaN(sample.pitch()));
+   void nanTimeEvaluatesAsTheStart(){
+      CameraPath path = line(InterpolationType.LINEAR);
+      assertEquals(path.evaluate(0.0), path.evaluate(Double.NaN));
    }
 
    @Test
@@ -262,15 +257,16 @@ class CameraPathTest {
             .add(1.0, Vec3.ZERO, -170.0f, 0.0f)
             .build();
       assertEquals(175.0f, wrap.evaluate(0.25).yaw(), 1e-4f);
-      assertEquals(180.0f, wrap.evaluate(0.5).yaw(), 1e-4f);
-      // The lerped yaw is not wrapped back into [-180, 180]
-      assertEquals(185.0f, wrap.evaluate(0.75).yaw(), 1e-4f);
+      assertEquals(-180.0f, wrap.evaluate(0.5).yaw(), 1e-4f);
+      // The lerped yaw is wrapped back into [-180, 180)
+      assertEquals(-175.0f, wrap.evaluate(0.75).yaw(), 1e-4f);
 
       CameraPath backwards = CameraPath.builder()
             .add(0.0, Vec3.ZERO, 350.0f, 0.0f)
             .add(1.0, Vec3.ZERO, 10.0f, 0.0f)
             .build();
-      assertEquals(360.0f, backwards.evaluate(0.5).yaw(), 1e-4f);
+      assertEquals(0.0f, backwards.evaluate(0.5).yaw(), 1e-4f);
+      assertEquals(-10.0f, backwards.evaluate(0.0).yaw(), 1e-4f);
       assertEquals(10.0f, backwards.evaluate(1.0).yaw());
 
       // An exact half turn goes the negative way

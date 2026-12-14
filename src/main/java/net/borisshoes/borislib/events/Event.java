@@ -40,6 +40,7 @@ public abstract class Event {
    /** Number of ticks since this event was created. Incremented by {@link #tick()}. */
    protected int timeAlive;
    private boolean removalMark;
+   private boolean expiryFired;
    
    /**
     * @param id       identifier describing the kind of event
@@ -59,7 +60,9 @@ public abstract class Event {
     */
    public void tick(){
       timeAlive++;
-      if(timeAlive >= lifespan){
+      // Ticking can carry on past the lifespan if the event is not pruned straight away
+      if(timeAlive >= lifespan && !expiryFired){
+         expiryFired = true;
          onExpiry();
       }
    }

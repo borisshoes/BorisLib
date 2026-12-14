@@ -25,7 +25,12 @@ public class BooleanConfigValue extends ConfigValue<Boolean> {
    
    @Override
    public Boolean getFromString(String value){
-      return Boolean.parseBoolean(value);
+      // Anything but true/false is invalid, so a typo is reported instead of silently becoming false
+      if(value == null) return null;
+      String trimmed = value.trim();
+      if(trimmed.equalsIgnoreCase("true")) return true;
+      if(trimmed.equalsIgnoreCase("false")) return false;
+      return null;
    }
    
    @Override

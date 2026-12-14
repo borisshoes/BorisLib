@@ -188,16 +188,15 @@ class GlobalStateTest {
    }
 
    @Test
-   void failedEncodeAfterAnEmptySaveFallsBackToTheLoadedBytes(){
+   void failedEncodeAfterAnEmptySaveKeepsTheEmptySave(){
       GlobalState state = load(NbtFiles.root(key.modId(), key.key(), TestData.tag(5, "five")));
       TestData data = state.getLive(key);
       data.writeNothing = true;
       assertTrue(stored(encode(state)).isEmpty());
       data.writeNothing = false;
       data.throwOnWrite = true;
-      // Suspected bug: previousFor skips the empty last save and resurrects the value loaded at startup; the last
-      // saved value was the empty tag
-      assertEquals(TestData.tag(5, "five"), stored(encode(state)));
+      // The last saved value is the empty tag, not the value loaded at startup
+      assertTrue(stored(encode(state)).isEmpty());
    }
 
    @Test

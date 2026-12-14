@@ -28,7 +28,9 @@ public class FloatConfigValue extends ConfigValue<Float> {
    
    @Override
    public Float getFromString(String value){
-      return Math.clamp(Float.parseFloat(value), limits.min, limits.max);
+      float parsed = Float.parseFloat(value);
+      if(Float.isNaN(parsed)) return null;
+      return Math.clamp(parsed, limits.min, limits.max);
    }
    
    @Override

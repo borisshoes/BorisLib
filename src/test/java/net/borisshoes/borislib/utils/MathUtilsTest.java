@@ -247,4 +247,57 @@ class MathUtilsTest {
       assertEquals(0.0, rolled.z, 1e-4);
       assertVec(unrolled, MathUtils.rotatePoint(point, 0, 0, 360), 1e-4);
    }
+
+   @Test
+   void zeroLengthSegmentsOnlyMergeWithWhatTheyLieOn(){
+      // A point off the line must not pull the line onto itself
+      List<Pair<Vec3, Vec3>> offLine = MathUtils.mergeColinearLines(List.of(line(0, 5, 0, 0, 5, 0), line(-1, 0, 0, 1, 0, 0)));
+      assertEquals(2, offLine.size());
+      assertEquals(2, MathUtils.mergeColinearLines(List.of(line(0, 0, 0, 0, 0, 0), line(5, 5, 5, 5, 5, 5))).size());
+      // A point on the segment is absorbed into it
+      List<Pair<Vec3, Vec3>> onLine = MathUtils.mergeColinearLines(List.of(line(0.5, 0, 0, 0.5, 0, 0), line(-1, 0, 0, 1, 0, 0)));
+      assertEquals(1, onLine.size());
+      assertSegment(line(-1, 0, 0, 1, 0, 0), onLine.getFirst());
+   }
+
+   @Test
+   void lineInsideBlocksDoesNotSamplePastTheEnd(){
+      Set<BlockPos> blocks = Set.of(new BlockPos(0, 0, 0), new BlockPos(1, 0, 0));
+      // A step of 1 from x=0.5 used to land on x=2.5, outside the blocks, although the line ends at x=1.9
+      assertTrue(MathUtils.isLineInsideBlocks(new Vec3(0.5, 0.5, 0.5), new Vec3(1.9, 0.5, 0.5), blocks, 1.0));
+   }
+
+   @Test
+   void lineInsideBlocksRejectsANonPositiveStep(){
+      Set<BlockPos> blocks = Set.of(new BlockPos(0, 0, 0));
+      assertThrows(IllegalArgumentException.class, () -> MathUtils.isLineInsideBlocks(new Vec3(0.1, 0.5, 0.5), new Vec3(0.9, 0.5, 0.5), blocks, 0.0));
+      assertThrows(IllegalArgumentException.class, () -> MathUtils.isLineInsideBlocks(new Vec3(0.1, 0.5, 0.5), new Vec3(0.9, 0.5, 0.5), blocks, Double.NaN));
+   }
+
+   @Test
+   void inConeDoesNotDependOnTheDirectionLength(){
+      Vec3 center = Vec3.ZERO;
+      Vec3 target = new Vec3(10.2, 0, 0);
+      assertEquals(MathUtils.inCone(center, new Vec3(1, 0, 0), 10, 2, 6, target), MathUtils.inCone(center, new Vec3(2, 0, 0), 10, 2, 6, target));
+      assertEquals(MathUtils.inCone(center, new Vec3(1, 0, 0), 10, 2, 6, new Vec3(0.9, 0, 0.01)), MathUtils.inCone(center, new Vec3(0.25, 0, 0), 10, 2, 6, new Vec3(0.9, 0, 0.01)));
+   }
+
+   @Test
+   void hollowRandomSpherePointReachesTheInnerRadius(){
+      Vec3 center = Vec3.ZERO;
+      double closest = Double.MAX_VALUE;
+      for(int i = 0; i < 20000; i++){
+         closest = Math.min(closest, MathUtils.randomSpherePoint(center, 8.0, 1.0).distanceTo(center));
+      }
+      // Uniform in the shell between 1 and 8, so some points land well inside the old effective minimum of 4
+      assertTrue(closest >= 1.0 - EPS && closest < 2.0, "closest " + closest);
+   }
+
+   @Test
+   void randomSpherePointWithEqualRadiiIsOnTheSphere(){
+      Vec3 center = new Vec3(3, 4, 5);
+      for(int i = 0; i < 100; i++){
+         assertEquals(2.5, MathUtils.randomSpherePoint(center, 2.5, 2.5).distanceTo(center), EPS);
+      }
+   }
 }

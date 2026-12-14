@@ -57,9 +57,9 @@ class DoubleConfigValueTest {
    }
 
    @Test
-   void nanIsNotClamped(){
-      // Pins current behaviour: NaN passes through the clamp, so a config file can bypass the limits
-      assertTrue(Double.isNaN(limited(0.0, 1.0).getFromString("NaN")));
+   void nanIsInvalid(){
+      assertNull(limited(0.0, 1.0).getFromString("NaN"));
+      assertNull(new DoubleConfigValue("factor", 1.0).getFromString("NaN"));
    }
 
    @Test
@@ -70,15 +70,14 @@ class DoubleConfigValueTest {
    }
 
    @Test
-   void defaultLimitsRejectZeroAndNegatives() throws CommandSyntaxException{
-      // Pins current behaviour: DoubleLimits defaults min to Double.MIN_VALUE, the smallest positive double, so
-      // zero and negatives are clamped up to it (FloatLimits uses -Float.MAX_VALUE instead)
+   void defaultLimitsAllowZeroAndNegatives() throws CommandSyntaxException{
       DoubleConfigValue value = new DoubleConfigValue("factor", 1.0);
-      assertEquals(Double.MIN_VALUE, value.getFromString("0"));
-      assertEquals(Double.MIN_VALUE, value.getFromString("-5"));
+      assertEquals(0.0, value.getFromString("0"));
+      assertEquals(-5.0, value.getFromString("-5"));
       assertEquals(Double.MAX_VALUE, value.getFromString(String.valueOf(Double.MAX_VALUE)));
-      assertThrows(CommandSyntaxException.class, () -> parseArgument(value, "0"));
-      assertThrows(CommandSyntaxException.class, () -> parseArgument(value, "-5"));
+      assertEquals(-Double.MAX_VALUE, value.getFromString("-Infinity"));
+      assertEquals(0.0, parseArgument(value, "0"));
+      assertEquals(-5.0, parseArgument(value, "-5"));
       assertEquals(5.0, parseArgument(value, "5"));
    }
 

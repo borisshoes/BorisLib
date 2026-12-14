@@ -35,14 +35,14 @@ class BooleanConfigValueTest {
    }
 
    @Test
-   void anyOtherTextParsesAsFalse(){
-      // Pins current behaviour: unrecognised text is false rather than null, so it is never reported as invalid
+   void anyOtherTextIsInvalid(){
       BooleanConfigValue value = new BooleanConfigValue("enabled", true);
-      assertFalse(value.getFromString("yes"));
-      assertFalse(value.getFromString("1"));
-      assertFalse(value.getFromString(""));
-      assertFalse(value.getFromString("ture"));
-      assertFalse(value.getFromString(null));
+      assertNull(value.getFromString("yes"));
+      assertNull(value.getFromString("1"));
+      assertNull(value.getFromString(""));
+      assertNull(value.getFromString("ture"));
+      assertNull(value.getFromString(null));
+      assertTrue(value.getFromString(" true "));
    }
 
    @Test

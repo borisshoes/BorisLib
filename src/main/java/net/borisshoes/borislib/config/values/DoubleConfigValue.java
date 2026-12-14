@@ -28,7 +28,9 @@ public class DoubleConfigValue extends ConfigValue<Double> {
    
    @Override
    public Double getFromString(String value){
-      return Math.clamp(Double.parseDouble(value), limits.min, limits.max);
+      double parsed = Double.parseDouble(value);
+      if(Double.isNaN(parsed)) return null;
+      return Math.clamp(parsed, limits.min, limits.max);
    }
    
    @Override
@@ -51,7 +53,7 @@ public class DoubleConfigValue extends ConfigValue<Double> {
    }
    
    public static class DoubleLimits {
-      double min = Double.MIN_VALUE, max = Double.MAX_VALUE;
+      double min = -Double.MAX_VALUE, max = Double.MAX_VALUE;
       
       public DoubleLimits(){
       }

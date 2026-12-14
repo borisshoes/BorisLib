@@ -123,7 +123,8 @@ class MinecraftUtilsTest {
       stack.set(DataComponents.LORE, new ItemLore(List.of(Component.literal("line"))));
       ItemStack result = MinecraftUtils.removeLore(stack);
       assertNotSame(stack, result);
-      assertFalse(result.has(DataComponents.LORE));
+      assertTrue(result.getOrDefault(DataComponents.LORE, ItemLore.EMPTY).lines().isEmpty());
+      assertTrue(ItemStack.isSameItemSameComponents(new ItemStack(Items.DIAMOND), result));
       assertEquals(3, result.getCount());
       assertTrue(result.is(Items.DIAMOND));
       assertTrue(stack.has(DataComponents.LORE));
@@ -136,7 +137,8 @@ class MinecraftUtilsTest {
       assertNotSame(stack, result);
       assertTrue(result.is(Items.STONE));
       assertEquals(5, result.getCount());
-      assertFalse(result.has(DataComponents.LORE));
+      // Back to the default empty lore rather than removed, so it still stacks with a plain stack
+      assertTrue(ItemStack.isSameItemSameComponents(stack, result));
    }
 
    @Test
@@ -238,5 +240,11 @@ class MinecraftUtilsTest {
       Pair<ItemContainerContents, ItemStack> result = MinecraftUtils.tryAddStackToContainerComp(container, 3, ItemStack.EMPTY);
       assertEquals(container, result.getFirst());
       assertTrue(result.getSecond().isEmpty());
+   }
+
+   @Test
+   void parseItemOrTagOfInvalidIdentifierIsNull(){
+      assertNull(MinecraftUtils.parseItemOrTag("Not Valid!"));
+      assertNull(MinecraftUtils.parseItemOrTag("#Not Valid!"));
    }
 }

@@ -44,6 +44,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.component.BlocksAttacks;
 import net.minecraft.world.item.component.ItemContainerContents;
+import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentInstance;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
@@ -110,10 +111,11 @@ import static org.apache.logging.log4j.Level.WARN;
 public class MinecraftUtils {
    
    /**
-    * Finds all blocks in the registry that have the same path as the base block.
+    * Finds all blocks in the registry that have the same path as the base block in any namespace.
     *
-    * <p>This is useful for finding color variants of the same block type. For example,
-    * passing {@code Blocks.WHITE_CONCRETE} will return all 16 concrete color variants.
+    * <p>This is useful for accepting another mod's version of a vanilla block, e.g. {@code othermod:enchanting_table}
+    * for {@link net.minecraft.world.level.block.Blocks#ENCHANTING_TABLE}. Color variants have different paths and are
+    * not included.
     *
     * @param baseBlock the base block to match against
     * @return set of all blocks with matching paths (includes the base block itself)
@@ -201,11 +203,14 @@ public class MinecraftUtils {
     */
    public static Either<Item, TagKey<Item>> parseItemOrTag(String str){
       if(str.startsWith("#")){ // It's a tag
-         Identifier tagLoc = Identifier.parse(str.substring(1));
+         Identifier tagLoc = Identifier.tryParse(str.substring(1));
+         if(tagLoc == null) return null;
          TagKey<Item> tag = TagKey.create(Registries.ITEM, tagLoc);
          return Either.right(tag);
       }else{ // It's an item
-         Item item = BuiltInRegistries.ITEM.getOptional(Identifier.parse(str)).orElse(null);
+         Identifier itemId = Identifier.tryParse(str);
+         if(itemId == null) return null;
+         Item item = BuiltInRegistries.ITEM.getOptional(itemId).orElse(null);
          if(item == null) return null;
          return Either.left(item);
       }
@@ -400,7 +405,12 @@ public class MinecraftUtils {
    
    public static ItemStack removeLore(ItemStack stack){
       ItemStack copy = stack.copy();
-      copy.remove(DataComponents.LORE);
+      ItemLore defaultLore = copy.getPrototype().get(DataComponents.LORE);
+      if(defaultLore != null && defaultLore.lines().isEmpty()){
+         copy.set(DataComponents.LORE, defaultLore);
+      }else{
+         copy.remove(DataComponents.LORE);
+      }
       return copy;
    }
    

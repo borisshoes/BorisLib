@@ -26,6 +26,11 @@ class StringConfigValueTest {
    }
 
    @Test
+   void nullOptionsSuggestNothing(){
+      assertEquals(List.of(), suggest(new StringConfigValue("greeting", "hello", (String[]) null), ""));
+   }
+
+   @Test
    void parsesTextUnchanged(){
       StringConfigValue value = new StringConfigValue("greeting", "hello");
       assertEquals("hi there", value.getFromString("hi there"));

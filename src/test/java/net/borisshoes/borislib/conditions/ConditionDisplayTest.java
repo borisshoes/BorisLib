@@ -66,6 +66,8 @@ class ConditionDisplayTest {
       assertEquals(1, ConditionDisplay.secondsLeft(20));
       assertEquals(2, ConditionDisplay.secondsLeft(21));
       assertEquals(60, ConditionDisplay.secondsLeft(1200));
+      assertEquals(107374183, ConditionDisplay.secondsLeft(Integer.MAX_VALUE));
+      assertEquals(107374182, ConditionDisplay.secondsLeft(Integer.MAX_VALUE - 7));
    }
 
    @Test
@@ -80,6 +82,7 @@ class ConditionDisplayTest {
       assertEquals("59:59", ConditionDisplay.timeLeft(71980).getString());
       assertEquals("1:00:00", ConditionDisplay.timeLeft(71981).getString());
       assertEquals("10:05:09", ConditionDisplay.timeLeft((10 * 3600 + 5 * 60 + 9) * 20).getString());
+      assertEquals("29826:09:43", ConditionDisplay.timeLeft(Integer.MAX_VALUE).getString());
    }
 
    @Test

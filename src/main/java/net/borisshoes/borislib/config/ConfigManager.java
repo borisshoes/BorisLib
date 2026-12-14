@@ -14,6 +14,7 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.permissions.PermissionLevel;
+import net.minecraft.util.StringRepresentable;
 
 import java.io.*;
 import java.nio.file.Files;
@@ -156,7 +157,10 @@ public class ConfigManager {
 
       }catch(FileNotFoundException ignored){
          LOGGER.debug("Initialising {} config...", modName);
-         this.values.forEach(value -> value.value = value.defaultValue);
+         // Through setValue, so onSet fires on the first run just as it does when the file exists
+         for(ConfigValue value : this.values){
+            value.setValue(value.defaultValue);
+         }
       }catch(IOException e){
          readFailed = true;
          LOGGER.fatal("Failed to load {} config file!", modName);
@@ -568,9 +572,16 @@ public class ConfigManager {
             if(enumClass.isInstance(o)){
                result.add(enumClass.cast(o));
             }else if(o instanceof String s){
-               try{
-                  result.add(Enum.valueOf(enumClass, s.toUpperCase(Locale.ROOT)));
-               }catch(IllegalArgumentException ignored){
+               // Java names, then serialized names, which is what EnumConfigValue writes and parses
+               for(E constant : enumClass.getEnumConstants()){
+                  if(constant.name().equalsIgnoreCase(s)){
+                     result.add(constant);
+                     break;
+                  }
+                  if(constant instanceof StringRepresentable representable && representable.getSerializedName().equalsIgnoreCase(s)){
+                     result.add(constant);
+                     break;
+                  }
                }
             }
          }

@@ -41,6 +41,7 @@ public class StringConfigValue extends ConfigValue<String> {
    }
    
    public CompletableFuture<Suggestions> getSuggestions(CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder){
+      if(options == null) return builder.buildFuture();
       String start = builder.getRemaining().toLowerCase(Locale.ROOT);
       Arrays.stream(options).filter(s -> s.toLowerCase(Locale.ROOT).startsWith(start)).forEach(builder::suggest);
       return builder.buildFuture();

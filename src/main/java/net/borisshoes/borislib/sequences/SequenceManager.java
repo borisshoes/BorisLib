@@ -397,7 +397,8 @@ public final class SequenceManager {
       snapshot.setDimension(player.level().dimension().identifier().toString());
       snapshot.setPosition(player.getX(), player.getY(), player.getZ());
       snapshot.setRotation(player.getYRot(), player.getXRot());
-      snapshot.setWasInvulnerable(player.isInvulnerable());
+      // Not isInvulnerable(): that also counts the hurt cooldown, which would be restored as permanent invulnerability
+      snapshot.setWasInvulnerable(player.isPermanentlyInvulnerable());
       snapshot.setWasAllowFlying(player.getAbilities().mayfly);
       snapshot.setWasFlying(player.getAbilities().flying);
       snapshot.setCameraEntityUUID("");

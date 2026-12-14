@@ -8,6 +8,8 @@ import net.borisshoes.borislib.config.ConfigValue;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.arguments.StringArgument;
 import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.StringRepresentable;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
@@ -25,6 +27,12 @@ public class ListConfigValue<G, T extends ConfigValue<G>> extends ConfigValue<Li
       this.configType = configType;
    }
    
+   /**
+    * Parses a list separated by commas or whitespace, optionally in brackets. String lists are separated by commas
+    * only, so an element may contain spaces (but not commas).
+    *
+    * @return the parsed list, or {@code null} if any element is invalid
+    */
    @Override
    public List<G> getFromString(String value){
       try{
@@ -37,17 +45,19 @@ public class ListConfigValue<G, T extends ConfigValue<G>> extends ConfigValue<Li
             return list;
          }
          
-         String[] tokens = value.split("[,\\s]+");
+         String[] tokens = configType instanceof StringConfigValue ? value.split(",") : value.split("[,\\s]+");
          for(String token : tokens){
-            G parsedValue = configType.getFromString(token);
-            if(parsedValue != null){
-               list.add(parsedValue);
-            }
+            String element = token.trim();
+            // A trailing comma leaves an empty element, which is ignored as before
+            if(element.isEmpty()) continue;
+            G parsedValue = configType.getFromString(element);
+            if(parsedValue == null) return null;
+            list.add(parsedValue);
          }
          
          return list;
       }catch(Exception e){
-         return defaultValue;
+         return null;
       }
    }
    
@@ -59,7 +69,9 @@ public class ListConfigValue<G, T extends ConfigValue<G>> extends ConfigValue<Li
    @Override
    public List<G> parseArgumentValue(CommandContext<CommandSourceStack> ctx){
       String str = StringArgument.getString(ctx, name);
-      return getFromString(str);
+      List<G> parsed = getFromString(str);
+      if(parsed == null) ctx.getSource().sendFailure(Component.translatable("argument.enum.invalid", str));
+      return parsed;
    }
    
    @Override
@@ -70,6 +82,7 @@ public class ListConfigValue<G, T extends ConfigValue<G>> extends ConfigValue<Li
    @Override
    public String getValueString(){
       List<G> v = this.value != null ? this.value : this.defaultValue;
-      return v.stream().map(Object::toString).collect(Collectors.joining(", "));
+      // Enums are written as their serialized names, which is what the element type parses back
+      return v.stream().map(e -> e instanceof StringRepresentable representable ? representable.getSerializedName() : String.valueOf(e)).collect(Collectors.joining(", "));
    }
 }

@@ -27,8 +27,7 @@ public class EnumConfigValue<K extends Enum<K> & StringRepresentable> extends Co
    
    @Override
    public K getFromString(String value){
-      K parsed = parseEnum(value, typeClass);
-      return parsed != null ? parsed : this.defaultValue;
+      return value == null ? null : parseEnum(value.trim(), typeClass);
    }
    
    @Override

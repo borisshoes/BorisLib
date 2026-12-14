@@ -261,9 +261,9 @@ class TextUtilsTest {
    }
 
    @Test
-   void textToStringDefaultsToWhiteForUnknownColors(){
+   void textToStringLeavesUnknownColorsUncolored(){
       MutableComponent text = Component.literal("").append(Component.literal("odd").withColor(0x123456));
-      assertEquals("[odd](f)", TextUtils.textToString(text));
+      assertEquals("[odd]()", TextUtils.textToString(text));
       assertEquals("", TextUtils.textToString(Component.literal("")));
    }
 
@@ -300,6 +300,42 @@ class TextUtilsTest {
       String expected = "Component.literal(\"\")"
             + "\n\t.append(Component.literal(\"A\").withStyle(ChatFormatting.DARK_AQUA,ChatFormatting.ITALIC))"
             + "\n\t.append(Component.literal(\"B\").withStyle(ChatFormatting.WHITE,ChatFormatting.UNDERLINE,ChatFormatting.STRIKETHROUGH,ChatFormatting.OBFUSCATED));";
+      assertEquals(expected, TextUtils.textToCode(text));
+   }
+
+   @Test
+   void readableLongNeverShowsAThousandOfAUnit(){
+      assertEquals("999.9K", inLocale(Locale.US, () -> TextUtils.readableLong(999_949)));
+      assertEquals("1.0M", inLocale(Locale.US, () -> TextUtils.readableLong(999_950)));
+      assertEquals("999.9M", inLocale(Locale.US, () -> TextUtils.readableLong(999_949_999)));
+      assertEquals("1.00B", inLocale(Locale.US, () -> TextUtils.readableLong(999_999_999)));
+   }
+
+   @Test
+   void parseStringKeepsPlainTextThatLooksLikeMarkup(){
+      assertEquals("a](f)b", TextUtils.parseString("a](f)b").getString());
+      assertEquals("x](1)y bold", TextUtils.parseString("x](1)y [bold](l)").getString());
+   }
+
+   @Test
+   void removeItalicsKeepsExplicitItalic(){
+      // Callers rely on this for lore lines that are meant to be italic
+      MutableComponent result = TextUtils.removeItalics(Component.literal("note").withStyle(ChatFormatting.ITALIC, ChatFormatting.AQUA));
+      assertTrue(result.getStyle().isItalic());
+      assertEquals(TextColor.AQUA, result.getStyle().getColor());
+   }
+
+   @Test
+   void uncoloredMarkupRoundTripsWithoutGainingWhite(){
+      assertEquals("[x](l)", TextUtils.textToString(TextUtils.parseString("[x](l)")));
+   }
+
+   @Test
+   void textToCodeKeepsSemicolonsAndEscapesTheText(){
+      MutableComponent text = Component.literal("").append(Component.literal("a;b").withStyle(ChatFormatting.RED)).append(Component.literal("say \"hi\" \\o/").withStyle(ChatFormatting.BLUE));
+      String expected = "Component.literal(\"\")"
+            + "\n\t.append(Component.literal(\"a;b\").withStyle(ChatFormatting.RED))"
+            + "\n\t.append(Component.literal(\"say \\\"hi\\\" \\\\o/\").withStyle(ChatFormatting.BLUE));";
       assertEquals(expected, TextUtils.textToCode(text));
    }
 }

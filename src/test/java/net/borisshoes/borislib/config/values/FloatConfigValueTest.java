@@ -56,9 +56,8 @@ class FloatConfigValueTest {
    }
 
    @Test
-   void nanIsNotClamped(){
-      // Pins current behaviour: NaN passes through the clamp, so a config file can bypass the limits
-      assertTrue(Float.isNaN(limited(0.0f, 1.0f).getFromString("NaN")));
+   void nanIsInvalid(){
+      assertNull(limited(0.0f, 1.0f).getFromString("NaN"));
    }
 
    @Test

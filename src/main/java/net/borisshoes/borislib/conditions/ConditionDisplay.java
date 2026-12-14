@@ -195,7 +195,8 @@ public final class ConditionDisplay {
     * @return that many ticks in seconds, rounded up
     */
    public static int secondsLeft(int ticks){
-      return (ticks + 19) / 20;
+      // Not (ticks + 19) / 20, which overflows for durations near Integer.MAX_VALUE
+      return ticks / 20 + (ticks % 20 > 0 ? 1 : 0);
    }
 
    /**

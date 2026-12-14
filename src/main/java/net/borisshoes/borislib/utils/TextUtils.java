@@ -77,13 +77,14 @@ public class TextUtils {
       int value = (int) (percentage * 100);
       char[] unicodeChars = {'▁', '▂', '▃', '▅', '▆', '▇', '▌'};
       for(int i = 0; i < numBars; i++){
-         int segmentValue = value - (i * numBars);
-         if(segmentValue <= 0){
+         // How full this segment is, from 0 to 1: each segment covers 100 / numBars percent
+         double segmentFill = value * numBars / 100.0 - i;
+         if(segmentFill <= 0){
             text.append(Component.literal(String.valueOf(unicodeChars[0])).withStyle(barStyle));
-         }else if(segmentValue >= numBars){
+         }else if(segmentFill >= 1){
             text.append(Component.literal(String.valueOf(unicodeChars[unicodeChars.length - 1])).withStyle(barStyle));
          }else{
-            int charIndex = (int) ((double) segmentValue / numBars * (unicodeChars.length - 1));
+            int charIndex = (int) (segmentFill * (unicodeChars.length - 1));
             text.append(Component.literal(String.valueOf(unicodeChars[charIndex])).withStyle(barStyle));
          }
       }
@@ -92,7 +93,8 @@ public class TextUtils {
    }
    
    /**
-    * Converts a camelCase string to snake_case.
+    * Converts a camelCase string to snake_case. A run of capitals is one word, so {@code myHTTPServer} becomes
+    * {@code my_httpserver}. Config translation keys are built with this, so the output must not change.
     *
     * @param str the input string
     * @return the snake_case version
@@ -174,8 +176,9 @@ public class TextUtils {
     * @return a human-readable abbreviated string
     */
    public static String readableLong(long value){
-      if(value >= 1_000_000_000) return String.format("%.2fB", value / 1_000_000_000.0);
-      if(value >= 1_000_000) return String.format("%.1fM", value / 1_000_000.0);
+      // Thresholds sit where the smaller unit would round up to 1000 (999,950 would be "1000.0K")
+      if(value >= 999_950_000) return String.format("%.2fB", value / 1_000_000_000.0);
+      if(value >= 999_950) return String.format("%.1fM", value / 1_000_000.0);
       if(value >= 1_000) return String.format("%.1fK", value / 1_000.0);
       return String.valueOf(value);
    }
@@ -212,20 +215,24 @@ public class TextUtils {
    }
    
    /**
-    * Returns a copy of the given {@link Component} with italic styling disabled.
+    * Returns a copy of the given {@link Component} with the default italic of item names and lore disabled. Styles set
+    * on the text itself win, so explicitly italic text stays italic; unset styles become dark purple, not italic, bold,
+    * underlined, strikethrough or obfuscated.
     *
     * @param text the input component
-    * @return a new component without italic
+    * @return a new component without the default italic
     */
    public static MutableComponent removeItalics(Component text){
       return removeItalics(Component.literal("").append(text));
    }
    
    /**
-    * Returns a copy of the given {@link MutableComponent} with italic styling disabled.
+    * Disables the default italic of item names and lore on the given {@link MutableComponent}. Styles set on the text
+    * itself win, so explicitly italic text stays italic; unset styles become dark purple, not italic, bold, underlined,
+    * strikethrough or obfuscated.
     *
     * @param text the input mutable component
-    * @return the same component (mutated) without italic
+    * @return the same component (mutated) without the default italic
     */
    public static MutableComponent removeItalics(MutableComponent text){
       Style parentStyle = Style.EMPTY.withColor(TextColor.DARK_PURPLE).withItalic(false).withBold(false).withUnderlined(false).withObfuscated(false).withStrikethrough(false);
@@ -236,39 +243,28 @@ public class TextUtils {
     * Parses a custom markup string into a styled {@link Component}. Format: {@code [content](color_code)}
     * where color_code is a Minecraft formatting code (0-9,a-f) optionally followed by style flags (k,l,m,n,o).
     * <p>
-    * Example: {@code "[Hello](a) [World](clo)"} → cyan "Hello" followed by red, bold, italic "World".
+    * Example: {@code "[Hello](a) [World](clo)"} → green "Hello" followed by red, bold, italic "World". Text outside
+    * brackets is white.
     *
     * @param input the markup string
     * @return the parsed component
     */
    public static MutableComponent parseString(String input){
-      ArrayList<String> matchList = new ArrayList<>();
       MutableComponent text = Component.literal("");
       Pattern pattern = Pattern.compile("\\[(.*?)\\]\\(([1234567890abcdef]?[klmno]*)\\)");
       Matcher matcher = pattern.matcher(input);
       int lastEnd = 0;
       
+      // Plain text is appended directly: wrapping it in markup to parse again would cut it short at a "](x)" inside it
       while(matcher.find()){
          if(!input.substring(lastEnd, matcher.start()).isEmpty())
-            matchList.add("[" + input.substring(lastEnd, matcher.start()) + "](f)");
-         matchList.add(matcher.group());
+            text.append(Component.literal(input.substring(lastEnd, matcher.start())).withStyle(ChatFormatting.WHITE));
+         text.append(Component.literal(matcher.group(1)).withStyle(parseFormatCode(matcher.group(2))));
          lastEnd = matcher.end();
       }
       // Add the remaining part of the string
       if(!input.substring(lastEnd).isEmpty())
-         matchList.add("[" + input.substring(lastEnd) + "](f)");
-      
-      for(String str : matchList){
-         matcher = pattern.matcher(str);
-         
-         // Find and print all matches
-         while(matcher.find()){
-            String content = matcher.group(1);
-            String formatCode = matcher.group(2);
-            
-            text.append(Component.literal(content).withStyle(parseFormatCode(formatCode)));
-         }
-      }
+         text.append(Component.literal(input.substring(lastEnd)).withStyle(ChatFormatting.WHITE));
       
       return text;
    }
@@ -298,7 +294,8 @@ public class TextUtils {
       StringBuilder str = new StringBuilder();
       Style parentStyle = text.getStyle();
       
-      char parentColor = 'f';
+      // Empty when no color is set, so uncolored text does not come back as white
+      String parentColor = "";
       boolean parentItalic = parentStyle.isItalic();
       boolean parentBold = parentStyle.isBold();
       boolean parentUnderlined = parentStyle.isUnderlined();
@@ -310,7 +307,7 @@ public class TextUtils {
          for(ChatFormatting value : ChatFormatting.values()){
             TextColor c = TextColor.fromLegacyFormat(value);
             if(c != null && parentTextColor.getValue() == c.getValue()){
-               parentColor = value.toString().charAt(1);
+               parentColor = String.valueOf(value.toString().charAt(1));
                break;
             }
          }
@@ -335,13 +332,13 @@ public class TextUtils {
             if(!contentString.isEmpty()){
                Style siblingStyle = sibling.getStyle();
                
-               char color = parentColor;
+               String color = parentColor;
                TextColor siblingColor = siblingStyle.getColor();
                if(siblingColor != null){
                   for(ChatFormatting value : ChatFormatting.values()){
                      TextColor c = TextColor.fromLegacyFormat(value);
                      if(c != null && siblingColor.getValue() == c.getValue()){
-                        color = value.toString().charAt(1);
+                        color = String.valueOf(value.toString().charAt(1));
                         break;
                      }
                   }
@@ -437,14 +434,16 @@ public class TextUtils {
       }else{
          String finalCode = "Component.literal(\"\")";
          for(String code : codes){
-            finalCode += "\n\t.append(" + code.replace(";", "") + ")";
+            // Only the statement's own semicolon: one inside the text is part of the text
+            finalCode += "\n\t.append(" + code.substring(0, code.length() - 1) + ")";
          }
          return finalCode + ";";
       }
    }
    
    private static String textToCodeHelper(String content, String color, boolean italic, boolean bold, boolean underlined, boolean strikethrough, boolean obfuscated){
-      String code = "Component.literal(\"" + content + "\")";
+      String escaped = content.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n");
+      String code = "Component.literal(\"" + escaped + "\")";
       
       code += ".withStyle(";
       code += "ChatFormatting." + color.toUpperCase(Locale.ROOT) + ",";

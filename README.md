@@ -158,7 +158,7 @@ int maxPower = MyMod.CONFIG.getInt(MyMod.MAX_POWER);
 boolean enabled = MyMod.CONFIG.getBoolean(MyMod.ENABLE_FEATURE);
 ```
 
-- **The file** is `config/MyMod.properties`. It is created with defaults on first launch, and settings that are missing or fail to parse fall back to their default. Each setting is written under its translated comment and a `# Default: <value>` line. `read()` and `save()` reload and rewrite it at any time.
+- **The file** is `config/MyMod.properties`. It is created with defaults on first launch (the `setOnSet` callbacks run for them as they do for values read from the file), and settings that are missing or fail to parse fall back to their default. Each setting is written under its translated comment and a `# Default: <value>` line. `read()` and `save()` reload and rewrite it at any time.
 - **The user's text is never lost.** A value that fails to parse is written back as it was, under a comment saying the default is in use, until it is fixed or set by command. Settings the manager does not recognise (from another version, or a typo) are kept in a section at the end of the file. If the file exists but cannot be read, it is not overwritten. Saves go through a temporary file, so an interrupted save cannot truncate it.
 - **The command** from `generateCommand("mymod", "config")` gives `/mymod config` to list every setting, `/mymod config <name>` to read one and `/mymod config <name> <value>` to change one, `/mymod config reset <name>` to put one back to its default and `/mymod config resetAll` to reset every setting. Changes are saved straight away. Pass an empty second argument to put the settings directly under the first literal.
 - **Permissions** are generated per setting. See [Config Commands](#config-commands).
@@ -166,13 +166,13 @@ boolean enabled = MyMod.CONFIG.getBoolean(MyMod.ENABLE_FEATURE);
 
 | Value type | Holds | Notes |
 |---|---|---|
-| `BooleanConfigValue` | `boolean` | |
+| `BooleanConfigValue` | `boolean` | Only `true` or `false` (any case); anything else is invalid |
 | `IntConfigValue` | `int` | Optional `IntLimits(min, max)`; values are clamped and the command rejects anything outside |
-| `DoubleConfigValue` | `double` | Optional `DoubleLimits(min, max)` |
-| `FloatConfigValue` | `float` | Optional `FloatLimits(min, max)` |
+| `DoubleConfigValue` | `double` | Optional `DoubleLimits(min, max)`; values are clamped, and `NaN` is invalid |
+| `FloatConfigValue` | `float` | Optional `FloatLimits(min, max)`; values are clamped, and `NaN` is invalid |
 | `StringConfigValue` | `String` | Optional list of allowed options, used for suggestions |
-| `EnumConfigValue` | an enum implementing `StringRepresentable` | Suggests and saves each constant's serialized name; the Java constant name is also accepted, ignoring case |
-| `ListConfigValue` | a `List` of any of the above | Written as `a, b, c`; read with `getIntList`, `getDoubleList`, `getStringList` and so on |
+| `EnumConfigValue` | an enum implementing `StringRepresentable` | Suggests and saves each constant's serialized name; the Java constant name is also accepted, ignoring case. Unknown names are invalid |
+| `ListConfigValue` | a `List` of any of the above | Written as `a, b, c`; read with `getIntList`, `getDoubleList`, `getStringList` and so on. Elements may also be separated by spaces, except in string lists, whose elements can contain spaces but not commas. One invalid element makes the whole list invalid |
 
 Every `ConfigValue` also accepts a `Validator` (a predicate plus a failure handler that receives the command context) through `setValidator`, and a callback that runs whenever the value is set through `setOnSet`.
 

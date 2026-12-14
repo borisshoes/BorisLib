@@ -95,12 +95,12 @@ class EnumConfigValueTest {
    }
 
    @Test
-   void unknownTextFallsBackToDefault(){
-      // Pins current behaviour: getFromString never returns null, so an unknown name is not reported as invalid
+   void unknownTextIsInvalid(){
       EnumConfigValue<Mode> value = mode();
-      assertEquals(Mode.SECOND_MODE, value.getFromString("third"));
-      assertEquals(Mode.SECOND_MODE, value.getFromString(""));
-      assertEquals(Mode.SECOND_MODE, value.getFromString(" first"));
+      assertNull(value.getFromString("third"));
+      assertNull(value.getFromString(""));
+      assertNull(value.getFromString(null));
+      assertEquals(Mode.FIRST_MODE, value.getFromString(" first"));
    }
 
    @Test

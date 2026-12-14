@@ -52,7 +52,13 @@ class ListConfigValueTest {
    @Test
    void commasAndWhitespaceAreInterchangeableSeparators(){
       assertEquals(List.of(1, 2, 3, 4), ints().getFromString("1 2,3 ,  4"));
-      assertEquals(List.of("a", "b"), strings().getFromString("a b"));
+   }
+
+   @Test
+   void stringListsAreSeparatedByCommasOnly(){
+      assertEquals(List.of("a b"), strings().getFromString("a b"));
+      assertEquals(List.of("a", "b c"), strings().getFromString("[a,  b c ]"));
+      assertEquals(List.of("a"), strings().getFromString("a,"));
    }
 
    @Test
@@ -68,11 +74,10 @@ class ListConfigValueTest {
    }
 
    @Test
-   void anyBadElementFallsBackToTheWholeDefault(){
-      // Pins current behaviour: the default is returned, not null, so the bad text is not reported as invalid
+   void anyBadElementMakesTheListInvalid(){
       ListConfigValue<Integer, IntConfigValue> value = ints();
-      assertEquals(List.of(1, 2), value.getFromString("1, x, 3"));
-      assertEquals(List.of(1, 2), value.getFromString("1.5"));
+      assertNull(value.getFromString("1, x, 3"));
+      assertNull(value.getFromString("1.5"));
    }
 
    @Test
@@ -87,11 +92,10 @@ class ListConfigValueTest {
    void parsesEnumElementsThroughTheEnumType(){
       ListConfigValue<Shape, EnumConfigValue<Shape>> value = new ListConfigValue<>("shapes", List.of(), new EnumConfigValue<>("shape", Shape.CIRCLE, Shape.class));
       assertEquals(List.of(Shape.SQUARE, Shape.CIRCLE, Shape.SQUARE), value.getFromString("square, CIRCLE, SQUARE"));
-      // Unknown names become the element default rather than failing the list
-      assertEquals(List.of(Shape.CIRCLE), value.getFromString("triangle"));
+      assertNull(value.getFromString("triangle"));
       value.setValue(List.of(Shape.SQUARE, Shape.CIRCLE));
-      // List elements are written with toString, which is the Java name here
-      assertEquals("SQUARE, CIRCLE", value.getValueString());
+      // Enum elements are written with their serialized names
+      assertEquals("square, circle", value.getValueString());
       assertEquals(List.of(Shape.SQUARE, Shape.CIRCLE), value.getFromString(value.getValueString()));
    }
 
@@ -131,10 +135,9 @@ class ListConfigValueTest {
    }
 
    @Test
-   void stringsWithSpacesDoNotRoundTrip(){
-      // Whitespace separates elements, so an element containing a space is split on the way back in
+   void stringsWithSpacesRoundTrip(){
       ListConfigValue<String, StringConfigValue> value = strings();
       value.setValue(List.of("two words", "one"));
-      assertEquals(List.of("two", "words", "one"), value.getFromString(value.getValueString()));
+      assertEquals(List.of("two words", "one"), value.getFromString(value.getValueString()));
    }
 }

@@ -143,22 +143,26 @@ class PlayerObjectStoreTest {
       // Nothing changed, but the broken main file must not survive the save
       store.save(player);
       assertEquals(good, NbtFiles.read(main()));
-      // The save rotates the broken main file over the good .dat_old, so the older copy is gone
-      assertThrows(Exception.class, () -> NbtFiles.read(old()));
+      // The broken main file is set aside instead of being rotated over the good .dat_old
+      assertEquals(good, NbtFiles.read(old()));
+      assertTrue(Files.exists(dir.resolve(player + ".dat_corrupt")));
+      // Later saves rotate normally again
+      store.getLive(player, key).value = 6;
+      store.save(player);
+      assertEquals(good, NbtFiles.read(old()));
+      assertEquals(TestData.tag(6, "five"), stored(NbtFiles.read(main()), key));
    }
 
    @Test
-   void failedEncodeAfterRecoveringFromDatOldDropsTheKey() throws Exception{
-      NbtFiles.write(old(), root(key, TestData.tag(5, "five")));
+   void failedEncodeAfterRecoveringFromDatOldKeepsTheRecoveredBytes() throws Exception{
+      CompoundTag good = root(key, TestData.tag(5, "five"));
+      NbtFiles.write(old(), good);
       Files.write(main(), new byte[]{31, -117, 8, 0, 1, 2});
       PlayerObjectStore store = new PlayerObjectStore(worldRoot);
       store.getLive(player, key).throwOnWrite = true;
       store.save(player);
-      // Suspected bug: lastSaved is null after a recovery from .dat_old, so there are no last saved bytes to keep. The
-      // key is left out of the new main file and the rotation replaced .dat_old with the broken file, so its data is
-      // gone from disk
-      assertFalse(NbtFiles.read(main()).getCompoundOrEmpty(key.modId()).contains(key.key()));
-      assertThrows(Exception.class, () -> NbtFiles.read(old()));
+      assertEquals(TestData.tag(5, "five"), stored(NbtFiles.read(main()), key));
+      assertEquals(good, NbtFiles.read(old()));
    }
 
    @Test
@@ -410,7 +414,7 @@ class PlayerObjectStoreTest {
    }
 
    @Test
-   void saveKeyLeavesOutAStashMadeThisSessionUntilTheNextFullSave() throws Exception{
+   void saveKeyWritesAStashMadeThisSession() throws Exception{
       CompoundTag poisoned = TestData.poisoned(3);
       NbtFiles.write(main(), root(key, poisoned.copy()));
       PlayerObjectStore store = new PlayerObjectStore(worldRoot);
@@ -418,9 +422,7 @@ class PlayerObjectStoreTest {
       store.saveKey(player, key);
       CompoundTag saved = NbtFiles.read(main());
       assertEquals(TestData.tag(1, "default"), stored(saved, key));
-      // Suspected bug: saveKey builds on the last file, which has no stash yet, so the undecodable original is only in
-      // .dat_old until the next full save; a crash before then loses it
-      assertFalse(saved.getCompoundOrEmpty(key.modId()).contains(key.key() + DataKey.UNDECODABLE_SUFFIX));
+      assertEquals(poisoned, stash(saved, key));
       store.save(player);
       assertEquals(poisoned, stash(NbtFiles.read(main()), key));
    }
@@ -467,8 +469,8 @@ class PlayerObjectStoreTest {
       NbtFiles.write(dir.resolve("not-a-uuid.dat"), new CompoundTag());
       PlayerObjectStore store = new PlayerObjectStore(worldRoot);
       store.getLive(cached, key);
-      // A player whose main file is missing but whose .dat_old would still load is not listed
-      assertEquals(Set.of(onDisk, cached), store.listAllStoredUuids());
+      // A player whose main file is missing is still listed while their .dat_old would load
+      assertEquals(Set.of(onDisk, backupOnly, cached), store.listAllStoredUuids());
    }
 
    @Test

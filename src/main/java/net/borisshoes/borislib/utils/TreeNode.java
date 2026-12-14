@@ -3,7 +3,6 @@ package net.borisshoes.borislib.utils;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
 
@@ -107,17 +106,12 @@ public class TreeNode<T> {
     * @return the number of descendant nodes
     */
    public int countAllDescendants(){
-      int count = 0;
       List<TreeNode<?>> nodes = new ArrayList<>(children);
-      
-      Iterator<TreeNode<?>> iter = nodes.iterator();
-      while(iter.hasNext()){
-         nodes.addAll(iter.next().children);
-         iter.remove();
-         count++;
+      for(int i = 0; i < nodes.size(); i++){
+         nodes.addAll(nodes.get(i).children);
       }
       
-      return count;
+      return nodes.size();
    }
    
    /**

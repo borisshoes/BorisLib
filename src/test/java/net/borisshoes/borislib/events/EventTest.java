@@ -84,14 +84,12 @@ class EventTest {
    }
 
    @Test
-   void onExpiryRepeatsIfTickedPastLifespan(){
-      // Pins current behaviour: tick() calls onExpiry on every tick at or past the lifespan, so "exactly once"
-      // relies on the driver removing expired events in the same tick
+   void onExpiryFiresOnceEvenIfTickedPastLifespan(){
       AttackEvent event = new AttackEvent(1);
       event.tick();
       event.tick();
       event.tick();
-      assertEquals(3, event.expiries);
+      assertEquals(1, event.expiries);
    }
 
    @Test

@@ -131,4 +131,17 @@ class TreeNodeTest {
       assertSame(list, root.getAllLeaves(list));
       assertEquals(4, list.size());
    }
+
+   @Test
+   void countAllDescendantsCountsEveryLevel(){
+      TreeNode<String> root = node("root", null);
+      TreeNode<String> a = node("a", root);
+      node("b", root);
+      TreeNode<String> a1 = node("a1", a);
+      node("a2", a);
+      node("a1x", a1);
+      assertEquals(5, root.countAllDescendants());
+      assertEquals(3, a.countAllDescendants());
+      assertEquals(1, a1.countAllDescendants());
+   }
 }

@@ -9,6 +9,7 @@
     "DedicatedServerMixin",
     "DimensionStorageFileFixMixin",
     "EntityAccessor",
+    "GameTestServerMixin",
     "InventoryAccessor",
     "LivingEntityMixin",
     "ServerExplosionMixin",

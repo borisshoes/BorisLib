@@ -68,9 +68,9 @@ public class ParticleEffectUtils {
          int intervals = (int) (pe.subtract(ps).length() * particlesPerBlock);
          
          if(longDist){
-            line(world, null, ps, pe, type, intervals, count, delta, speed);
-         }else{
             longDistLine(world, ps, pe, type, intervals, count, delta, speed);
+         }else{
+            line(world, null, ps, pe, type, intervals, count, delta, speed);
          }
       }
    }

@@ -135,7 +135,7 @@ public final class GlobalState extends SavedData {
                         // fall back to the last bytes we persisted for it.
                         hadError = true;
                         CompoundTag prev = previousFor(modId, key);
-                        if(prev != null && !prev.isEmpty()){
+                        if(prev != null){
                            modTag.put(key, prev);
                            BorisLib.LOGGER.warn("Encode for global key {}:{} failed - kept last known good value", modId, key);
                         }else{
@@ -146,7 +146,7 @@ public final class GlobalState extends SavedData {
                }catch(Exception e){
                   hadError = true;
                   CompoundTag prev = previousFor(modId, key);
-                  if(prev != null && !prev.isEmpty()){
+                  if(prev != null){
                      modTag.put(key, prev);
                      BorisLib.LOGGER.error("Failed to encode global key {}:{} ({}) - kept last known good value", modId, key, e.getMessage());
                   }else{
@@ -190,13 +190,15 @@ public final class GlobalState extends SavedData {
       return tag;
    }
    
-   /** Last-persisted NBT for a key: prefer this session's last good save, then the on-disk load. */
+   /**
+    * Last-persisted NBT for a key: this session's last good save if it holds the key (even as an empty tag, which is
+    * what cleared data saves as), then the on-disk load.
+    */
    @Nullable
    private CompoundTag previousFor(String modId, String key){
       if(lastGoodSave != null){
          CompoundTag prevMod = lastGoodSave.getCompoundOrEmpty(modId);
-         CompoundTag prevKey = prevMod.getCompoundOrEmpty(key);
-         if(!prevKey.isEmpty()) return prevKey;
+         if(prevMod.get(key) instanceof CompoundTag prevKey) return prevKey;
       }
       Map<String, CompoundTag> orig = originalRaw.get(modId);
       if(orig != null){

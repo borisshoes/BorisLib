@@ -96,6 +96,9 @@ public class AlgoUtils {
     * @throws IllegalArgumentException if size is less than items.size()
     */
    public static <T> List<Pair<T, Integer>> randomlySpace(List<T> items, int size, long seed){
+      if(size < items.size()){
+         throw new IllegalArgumentException("Cannot space " + items.size() + " items over " + size + " positions");
+      }
       Random random = new Random(seed);
       
       List<Integer> remaining = new ArrayList<>();
@@ -161,8 +164,11 @@ public class AlgoUtils {
       byte[] byteArray = new byte[byteLength];
       
       for(int i = 0; i < binaryString.length(); i++){
-         if(binaryString.charAt(i) == '1'){
+         char bit = binaryString.charAt(i);
+         if(bit == '1'){
             byteArray[i / 8] |= (byte) (1 << (7 - (i % 8)));
+         }else if(bit != '0'){
+            throw new IllegalArgumentException("Not a binary digit at index " + i + ": '" + bit + "'");
          }
       }
       
