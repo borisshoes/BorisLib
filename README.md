@@ -24,6 +24,7 @@ BorisLib is a Fabric library for mods that run entirely on the server. It collec
 ## Contents
 - [Features](#features)
 - [Installation](#installation)
+- [Need a Server?](#need-a-server)
 - [Using BorisLib in Your Mod](#using-borislib-in-your-mod)
 - [API Guide](#api-guide)
   - [Config](#config)
@@ -80,6 +81,13 @@ BorisLib's GUI icons, and the textures of the mods built on it, come from a reso
 4. (Optional) You can also set the value to make the resource pack required by players, or set the `"message"` line to inform players why the resource pack is important to download when they are prompted to have it be auto downloaded.
 
 If everything is done correctly, then players will automatically load into the server with the resource pack installed. Players who decline the pack still see working GUIs, with vanilla items in place of the custom icons.
+
+## Need a Server?
+[![RealisticNode Server Hosting](https://raw.githubusercontent.com/borisshoes/ArcanaNovum/main/non-mod-resources/realistic_node.png)](https://realisticnode.com/boris)
+
+I've partnered with **[RealisticNode](https://realisticnode.com/boris)** for Minecraft server hosting. As someone with 15 years of Server Hosting experience, I can say they do everything right: You know exactly what hardware you are paying for, their dashboard is modern and their prices are fair. I put their Ryzen 9 9950X plan through hell with a group of friends and it held up. Use code **`BORIS`** at checkout for **10% off**.
+
+*Disclaimer: I do earn a commission anytime someone uses my link and code, so if you are looking to host a server for you and your friends and you want to support my work, this is one way to do so.*
 
 ## Using BorisLib in Your Mod
 Add the repository to your `build.gradle`:

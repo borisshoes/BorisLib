@@ -130,6 +130,13 @@ Some mods, including Arcana Novum and Ancestral Archetypes, already include Bori
 
 Admins can inspect and apply conditions with `/borislib condition`, and every command has a Fabric API permission node with a vanilla permission level fallback. The full reference is on GitHub: [commands](https://github.com/borisshoes/BorisLib#commands) and [permission nodes](https://github.com/borisshoes/BorisLib#permission-nodes).
 
+## Need a Server?
+[![RealisticNode Server Hosting](https://raw.githubusercontent.com/borisshoes/ArcanaNovum/main/non-mod-resources/realistic_node.png)](https://realisticnode.com/boris)
+
+I've partnered with **[RealisticNode](https://realisticnode.com/boris)** for Minecraft server hosting. As someone with 15 years of Server Hosting experience, I can say they do everything right: You know exactly what hardware you are paying for, their dashboard is modern and their prices are fair. I put their Ryzen 9 9950X plan through hell with a group of friends and it held up. Use code **`BORIS`** at checkout for **10% off**.
+
+*Disclaimer: I do earn a commission anytime someone uses my link and code, so if you are looking to host a server for you and your friends and you want to support my work, this is one way to do so.*
+
 ## Support
 Questions go to the [Discord](https://discord.gg/dTKPeNEg6r), and bug reports and suggestions go to [GitHub Issues](https://github.com/borisshoes/BorisLib/issues).
 
