@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "borislib-test",
+  "version": "1.0.0",
+  "name": "BorisLib Game Tests",
+  "description": "In-world server gametests for BorisLib",
+  "license": "OSL-3.0",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "net.borisshoes.borislib.gametest.BorisLibGameTests"
+    ],
+    "fabric-gametest": [
+      "net.borisshoes.borislib.gametest.ConditionGameTests",
+      "net.borisshoes.borislib.gametest.TimerGameTests",
+      "net.borisshoes.borislib.gametest.DataAccessGameTests",
+      "net.borisshoes.borislib.gametest.ItemReturnGameTests",
+      "net.borisshoes.borislib.gametest.SequenceGameTests"
+    ]
+  },
+  "depends": {
+    "borislib": "*",
+    "fabric-api": "*",
+    "fabric-gametest-api-v1": "*"
+  }
+}

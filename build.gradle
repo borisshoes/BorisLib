@@ -19,6 +19,12 @@ fabricApi {
     configureDataGeneration {
         client = true
     }
+    // In-world server gametests in src/gametest, run by runGameTest (which check, and so build, depends on)
+    configureTests {
+        createSourceSet = true
+        modId = "borislib-test"
+        enableClientGameTests = false
+    }
 }
 
 repositories {
