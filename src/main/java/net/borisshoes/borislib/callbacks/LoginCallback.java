@@ -22,8 +22,9 @@ import net.minecraft.server.network.ServerGamePacketListenerImpl;
  *
  * <p>Subclasses must:</p>
  * <ul>
- *    <li>Pass a unique {@link Identifier} to {@link #LoginCallback(Identifier)} and register a factory
- *        for it via {@link BorisLib#registerCallback(Identifier, java.util.function.Supplier)}.</li>
+ *    <li>Pass a unique {@link Identifier} to {@link #LoginCallback(Identifier)} and register one prototype
+ *        instance via {@link BorisLib#registerCallback(LoginCallback)}; the codec builds new instances from it
+ *        with {@link #makeNew()}.</li>
  *    <li>Implement {@link #getData()} / {@link #setData(CompoundTag)} for persistence.</li>
  *    <li>Implement {@link #canCombine(LoginCallback)} / {@link #combineCallbacks(LoginCallback)} to merge
  *        with a newly added callback of the same type for the same player (returning {@code false} keeps
@@ -95,7 +96,7 @@ public abstract class LoginCallback {
    
    /**
     * @param id unique namespaced identifier of the callback type; must match an id previously registered
-    *           via {@link BorisLib#registerCallback(Identifier, java.util.function.Supplier)}
+    *           via {@link BorisLib#registerCallback(LoginCallback)}
     */
    protected LoginCallback(Identifier id){
       this.id = id;
@@ -152,7 +153,7 @@ public abstract class LoginCallback {
     * Sets the target player's stringified UUID. Normally invoked when the callback is constructed for a
     * specific player or when decoding from storage.
     *
-    * @param playerUUID the player's UUID, as produced by {@link ServerPlayer#getStringUUID()}
+    * @param playerUUID the player's UUID, as produced by {@link net.minecraft.server.level.ServerPlayer#getStringUUID()}
     */
    public void setPlayer(String playerUUID){
       this.playerUUID = playerUUID;

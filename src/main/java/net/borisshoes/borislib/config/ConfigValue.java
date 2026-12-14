@@ -37,9 +37,9 @@ import java.util.function.Predicate;
  * }</pre>
  *
  * @param <T> the type of value this config holds
- * @see IntConfigValue For integer settings
- * @see BooleanConfigValue For boolean settings
- * @see StringConfigValue For string settings
+ * @see net.borisshoes.borislib.config.values.IntConfigValue For integer settings
+ * @see net.borisshoes.borislib.config.values.BooleanConfigValue For boolean settings
+ * @see net.borisshoes.borislib.config.values.StringConfigValue For string settings
  * @see Validator For value validation
  */
 public abstract class ConfigValue<T> {

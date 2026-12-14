@@ -13,7 +13,7 @@ import java.util.UUID;
 /**
  * Per-player container of pending {@link LoginCallback}s.
  *
- * <p>Persisted as {@link StorableData} under the {@link BorisLib#LOGIN_CALLBACKS_KEY} player-data key.
+ * <p>Persisted as {@link StorableData} under the {@link net.borisshoes.borislib.BorisLib#LOGIN_CALLBACKS_KEY} player-data key.
  * When a player joins, {@link PlayerConnectionCallback#onPlayerJoin} pulls this container, fires each
  * callback bound to that player's UUID, and removes them. Adding a callback that {@linkplain
  * LoginCallback#canCombine can combine} with an existing one for the same player and id is merged in

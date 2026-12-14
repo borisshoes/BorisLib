@@ -82,7 +82,7 @@ import static org.apache.logging.log4j.Level.WARN;
  *   <li><b>Inventory Operations</b> — Giving items, removing items, container manipulation</li>
  *   <li><b>Teleportation</b> — Safe teleport spot finding, position validation</li>
  *   <li><b>Enchantment Utilities</b> — Enchantment registry access and component creation</li>
- *   <li><b>Visual & Display</b> — Dimension names, atlased textures</li>
+ *   <li><b>Visual &amp; Display</b> — Dimension names, atlased textures</li>
  *   <li><b>Combat Utilities</b> — Arrow damage, laser raycasting</li>
  * </ul>
  *
@@ -639,7 +639,7 @@ public class MinecraftUtils {
     * intersect with the beam path.
     *
     * <p>When {@code blockedByShields} is true, the beam can be blocked by living entities holding shields
-    * who are facing the beam direction (dot product < -0.6). If a shield blocks the beam, all hits beyond
+    * who are facing the beam direction (dot product {@code < -0.6}). If a shield blocks the beam, all hits beyond
     * the blocking entity are filtered out and the beam's endpoint is adjusted.
     *
     * <p>The {@code maxEntities} parameter limits the maximum number of entities returned. After sorting

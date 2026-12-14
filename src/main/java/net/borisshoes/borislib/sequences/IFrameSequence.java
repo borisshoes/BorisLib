@@ -16,7 +16,7 @@ import java.util.UUID;
  *
  * <p>The player may have their position frozen or driven along a {@link CameraPath}.
  * Optionally grants complete damage immunity (and knockback immunity) via
- * {@link ServerPlayer#setInvulnerable}.
+ * {@link ServerPlayer#setPermanentlyInvulnerable}.
  *
  * <p>Camera (look) control is <em>always</em> free unless {@code locksCamera} is
  * explicitly set to {@code true}.  When the camera is locked the path's keyframe
@@ -79,7 +79,7 @@ public class IFrameSequence extends PlayerSequence {
     *
     * @param playerUUID     UUID of the player.
     * @param durationTicks  Sequence duration in ticks. {@code -1} = indefinite.
-    * @param immuneToDamage When {@code true}, {@link ServerPlayer#setInvulnerable} grants
+    * @param immuneToDamage When {@code true}, {@link ServerPlayer#setPermanentlyInvulnerable} grants
     *                       full damage and knockback immunity.
     * @param freezePosition When {@code true}, the player's position is controlled
     *                       server-side and client movement input is discarded.

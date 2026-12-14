@@ -13,7 +13,7 @@ import net.minecraft.world.level.storage.ValueOutput;
 /**
  * A server-side camera mount entity for {@link CutsceneSequence}.
  *
- * <p>Uses the Polymer library to disguise as a vanilla {@link EntityType#INTERACTION}
+ * <p>Uses the Polymer library to disguise as a vanilla {@link EntityTypes#INTERACTION}
  * entity on the client — which is completely invisible, has no hitbox, and correctly
  * propagates {@code yRot}/{@code xRot} for camera use via {@code setCamera()}.
  *

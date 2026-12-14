@@ -58,7 +58,7 @@ import net.minecraft.world.item.component.CustomData;
  * In 1.21+, it uses the {@link DataComponents#CUSTOM_DATA} component. This class handles
  * the migration automatically.
  *
- * @see BorisLib#BORISLIB_ITEM_DATA The built-in handler for BorisLib's own data
+ * @see net.borisshoes.borislib.BorisLib#BORISLIB_ITEM_DATA The built-in handler for BorisLib's own data
  * @see CustomData Minecraft's custom data component
  * @see DataComponents Minecraft's data component registry
  */
