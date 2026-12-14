@@ -115,7 +115,7 @@ With this setup, server owners install BorisLib next to your mod. To ship it ins
 include(implementation("net.borisshoes:BorisLib:${project.borislib_version}"))
 ```
 
-BorisLib bundles [sgui](https://github.com/Patbox/sgui), [Polymer](https://github.com/Patbox/polymer), [Factory Tools](https://github.com/Patbox/FactoryTools), [Server Translations API](https://github.com/NucleoidMC/Server-Translations) and [Fabric Permissions API](https://github.com/lucko/fabric-permissions-api), so they are present at runtime. To compile against any of them directly, add them to your own dependencies as well.
+BorisLib bundles [sgui](https://github.com/Patbox/sgui), [Polymer](https://github.com/Patbox/polymer), [Factory Tools](https://github.com/Patbox/FactoryTools) and [Server Translations API](https://github.com/NucleoidMC/Server-Translations), so they are present at runtime. To compile against any of them directly, add them to your own dependencies as well.
 
 Each supported Minecraft version has its own branch in this repository. BorisLib targets Java 25 on Minecraft 26.x.
 
@@ -649,7 +649,7 @@ BorisLib's own settings are in `config/BorisLib.properties`. Edit the file and r
 Mods built on BorisLib have their own config files and commands, which are described in their own documentation.
 
 ## Permission Nodes
-BorisLib uses the [Fabric Permissions API](https://github.com/lucko/fabric-permissions-api) for command permissions. Each node has a fallback vanilla permission level for servers without a permissions mod.
+BorisLib uses Fabric API's permission API (`PermissionPredicates`) for command permissions. Nodes are declared as identifiers such as `borislib:reload`, which permission mods like LuckPerms show and grant as `borislib.reload`, the same names as before Minecraft 26.4. Each node has a fallback vanilla permission level for servers without a permissions mod.
 
 ### General
 | Node | Default | Description |

@@ -45,7 +45,7 @@ public final class CameraPath {
     * Returns a {@link CameraPathSample} with the interpolated position, yaw, and pitch.
     */
    public CameraPathSample evaluate(double t){
-      t = Mth.clamp(t, 0.0, 1.0);
+      t = Math.clamp(t, 0.0, 1.0);
       int size = keyframes.size();
       
       if(size == 0) return CameraPathSample.ZERO;

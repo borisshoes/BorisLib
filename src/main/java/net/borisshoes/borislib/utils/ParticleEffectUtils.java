@@ -7,7 +7,6 @@ import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
@@ -234,7 +233,7 @@ public class ParticleEffectUtils {
    }
    
    public static void line(ServerLevel world, @Nullable ServerPlayer player, Vec3 p1, Vec3 p2, ParticleOptions type, int intervals, int count, double delta, double speed, double percent){
-      percent = Mth.clamp(percent, 0, 1);
+      percent = Math.clamp(percent, 0, 1);
       double dx = (p2.x - p1.x) / intervals;
       double dy = (p2.y - p1.y) / intervals;
       double dz = (p2.z - p1.z) / intervals;

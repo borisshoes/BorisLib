@@ -6,6 +6,7 @@ import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import net.borisshoes.borislib.utils.TextUtils;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -96,6 +97,10 @@ public abstract class ConfigValue<T> {
    /**
     * Returns the Brigadier {@link ArgumentType} for command integration.
     *
+    * <p>Build it with Minecraft's serializable argument wrappers ({@code IntegerArgument.integer()},
+    * {@code StringArgument.word()}, ...), not Brigadier's own types such as {@code IntegerArgumentType}: since
+    * Minecraft 26.4 those still compile but fail when the command tree is sent to a player.
+    *
     * @return the argument type for this value
     */
    public abstract ArgumentType<?> getArgumentType();
@@ -114,11 +119,14 @@ public abstract class ConfigValue<T> {
     * <p>For example, enum values might suggest all enum constants,
     * while boolean values suggest "true" and "false".
     *
+    * <p>Suggestions are generated on the server for the typing player, so the context's source is a
+    * {@link SuggestionContext} rather than a {@link CommandSourceStack}.
+    *
     * @param ctx the command context
     * @param builder the suggestions builder
     * @return a future containing the suggestions
     */
-   public abstract CompletableFuture<Suggestions> getSuggestions(CommandContext<CommandSourceStack> ctx, SuggestionsBuilder builder);
+   public abstract CompletableFuture<Suggestions> getSuggestions(CommandContext<? extends SuggestionContext> ctx, SuggestionsBuilder builder);
    
    /**
     * Converts the current value to a string for writing to the config file.

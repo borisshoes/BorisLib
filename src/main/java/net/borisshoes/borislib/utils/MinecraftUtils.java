@@ -10,7 +10,7 @@ import com.mojang.datafixers.util.Pair;
 import com.mojang.logging.LogUtils;
 import net.borisshoes.borislib.BorisLib;
 import net.borisshoes.borislib.mixins.EntityAccessor;
-import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.component.DataComponents;
@@ -28,7 +28,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.players.NameAndId;
 import net.minecraft.tags.TagKey;
-import net.minecraft.util.Mth;
 import net.minecraft.util.Prediction;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.Container;
@@ -152,7 +151,7 @@ public class MinecraftUtils {
     * @return the damage percentage, at least minPercent
     */
    public static float getArrowPercentage(AbstractArrow arrow, float minPercent){ // 0.5 is usually smallest natural value and 2.5-3 is usually largest natural value
-      return Math.max(minPercent, ((float) Mth.clamp(arrow.getDeltaMovement().length(), 0.5, 10) - 0.5f) / 2.5f);
+      return Math.max(minPercent, ((float) Math.clamp(arrow.getDeltaMovement().length(), 0.5, 10) - 0.5f) / 2.5f);
    }
    
    public static LivingEntity findLivingEntity(MinecraftServer server, UUID entityId){
@@ -179,14 +178,17 @@ public class MinecraftUtils {
    /**
     * Finds all online players whose names start with the current command input.
     *
+    * <p>Register it as a server-only suggestion:
+    * {@code .suggests(SuggestionProviders.serverOnly((server, ctx, builder) -> MinecraftUtils.getPlayerSuggestions(ctx, builder)))}
+    *
     * @param context the command context
     * @param builder the suggestions builder
     * @return a future containing player name suggestions
     */
-   public static CompletableFuture<Suggestions> getPlayerSuggestions(CommandContext<CommandSourceStack> context, SuggestionsBuilder builder){
+   public static CompletableFuture<Suggestions> getPlayerSuggestions(CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder){
       String start = builder.getRemaining().toLowerCase(Locale.ROOT);
       Set<String> items = new HashSet<>();
-      context.getSource().getOnlinePlayerNames().forEach(name -> items.add(name.toLowerCase(Locale.ROOT)));
+      context.getSource().onlinePlayerNames().forEach(name -> items.add(name.toLowerCase(Locale.ROOT)));
       items.stream().filter(s -> s.startsWith(start)).forEach(builder::suggest);
       return builder.buildFuture();
    }

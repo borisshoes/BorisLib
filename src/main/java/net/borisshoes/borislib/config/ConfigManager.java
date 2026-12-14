@@ -2,15 +2,17 @@ package net.borisshoes.borislib.config;
 
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
-import me.lucko.fabric.api.permissions.v0.Permissions;
 import net.borisshoes.borislib.config.values.ListConfigValue;
+import net.fabricmc.fabric.api.permission.v1.PermissionPredicates;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.core.Registry;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.permissions.PermissionLevel;
 
 import java.io.*;
@@ -242,7 +244,7 @@ public class ConfigManager {
     *   <li>Resetting a setting to its default: {@code /<prefixA> [<prefixB>] reset <settingName>}</li>
     *   <li>Resetting every setting to its default: {@code /<prefixA> [<prefixB>] resetAll}</li>
     *   <li>Tab completion for setting names and values</li>
-    *   <li>Permission checks via Fabric Permissions API</li>
+    *   <li>Permission checks via Fabric API's permission API ({@code <modid>:config...} nodes)</li>
     * </ul>
     *
     * <h3>Example:</h3>
@@ -263,14 +265,14 @@ public class ConfigManager {
    public LiteralArgumentBuilder<CommandSourceStack> generateCommand(String prefixA, String prefixB){
       LiteralArgumentBuilder<CommandSourceStack> root;
       if(!prefixB.isBlank()){
-         root = literal(prefixA).then(literal(prefixB).requires(Permissions.require(modId + ".config", PermissionLevel.GAMEMASTERS))
+         root = literal(prefixA).then(literal(prefixB).requires(PermissionPredicates.require(Identifier.fromNamespaceAndPath(modId, "config"), PermissionLevel.GAMEMASTERS))
                .executes(ctx -> {
                   values.forEach(value ->
                         ctx.getSource().sendSuccess(() -> MutableComponent.create(new TranslatableContents(ConfigValue.getTranslation(value.getName(), this.modId, "getter_setter"), null, new String[]{String.valueOf(value.getValueString())})), false));
                   return 1;
                }));
       }else{
-         root = literal(prefixA).requires(Permissions.require(modId + ".config", PermissionLevel.GAMEMASTERS))
+         root = literal(prefixA).requires(PermissionPredicates.require(Identifier.fromNamespaceAndPath(modId, "config"), PermissionLevel.GAMEMASTERS))
                .executes(ctx -> {
                   values.forEach(value ->
                         ctx.getSource().sendSuccess(() -> MutableComponent.create(new TranslatableContents(ConfigValue.getTranslation(value.getName(), this.modId, "getter_setter"), null, new String[]{String.valueOf(value.getValueString())})), false));
@@ -279,13 +281,13 @@ public class ConfigManager {
       }
       values.forEach(value -> {
          LiteralArgumentBuilder<CommandSourceStack> valueArg = literal(value.name)
-               .requires(Permissions.require(modId + ".config." + value.name.toLowerCase(Locale.ROOT) + ".get", PermissionLevel.GAMEMASTERS))
+               .requires(PermissionPredicates.require(Identifier.fromNamespaceAndPath(modId, "config." + value.name.toLowerCase(Locale.ROOT) + ".get"), PermissionLevel.GAMEMASTERS))
                .executes(ctx -> {
                   ctx.getSource().sendSuccess(() -> MutableComponent.create(new TranslatableContents(ConfigValue.getTranslation(value.getName(), this.modId, "getter_setter"), null, new String[]{String.valueOf(value.getValueString())})), false);
                   return 1;
                })
-               .then(argument(value.name, value.getArgumentType()).suggests(value::getSuggestions)
-                     .requires(Permissions.require(modId + ".config." + value.name.toLowerCase(Locale.ROOT) + ".set", PermissionLevel.GAMEMASTERS))
+               .then(argument(value.name, value.getArgumentType()).suggests(SuggestionProviders.serverOnly((server, suggestCtx, builder) -> value.getSuggestions(suggestCtx, builder)))
+                     .requires(PermissionPredicates.require(Identifier.fromNamespaceAndPath(modId, "config." + value.name.toLowerCase(Locale.ROOT) + ".set"), PermissionLevel.GAMEMASTERS))
                      .executes(ctx -> {
                         // Parsed once: a value type that reports bad input itself returns null and nothing changes
                         Object parsed = value.parseArgumentValue(ctx);
@@ -299,7 +301,7 @@ public class ConfigManager {
                         return 1;
                      }));
          LiteralArgumentBuilder<CommandSourceStack> resetArg = literal("reset").then(literal(value.name)
-               .requires(Permissions.require(modId + ".config." + value.name.toLowerCase(Locale.ROOT) + ".set", PermissionLevel.GAMEMASTERS))
+               .requires(PermissionPredicates.require(Identifier.fromNamespaceAndPath(modId, "config." + value.name.toLowerCase(Locale.ROOT) + ".set"), PermissionLevel.GAMEMASTERS))
                .executes(ctx -> {
                   value.resetValue();
                   invalidValues.remove(value.name);
@@ -314,7 +316,7 @@ public class ConfigManager {
          }
       });
       LiteralArgumentBuilder<CommandSourceStack> resetAllArg = literal("resetAll")
-            .requires(Permissions.require(modId + ".config.reset_all", PermissionLevel.GAMEMASTERS))
+            .requires(PermissionPredicates.require(Identifier.fromNamespaceAndPath(modId, "config.reset_all"), PermissionLevel.GAMEMASTERS))
             .executes(ctx -> {
                values.forEach(ConfigValue::resetValue);
                invalidValues.clear();

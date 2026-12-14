@@ -128,7 +128,7 @@ Made something with BorisLib? Tell me on [Discord](https://discord.gg/dTKPeNEg6r
 
 Some mods, including Arcana Novum and Ancestral Archetypes, already include BorisLib in their own jar. You only need this download when a mod lists BorisLib as a separate requirement.
 
-Admins can inspect and apply conditions with `/borislib condition`, and every command has a [Fabric Permissions API](https://github.com/lucko/fabric-permissions-api) node with a vanilla permission level fallback. The full reference is on GitHub: [commands](https://github.com/borisshoes/BorisLib#commands) and [permission nodes](https://github.com/borisshoes/BorisLib#permission-nodes).
+Admins can inspect and apply conditions with `/borislib condition`, and every command has a Fabric API permission node with a vanilla permission level fallback. The full reference is on GitHub: [commands](https://github.com/borisshoes/BorisLib#commands) and [permission nodes](https://github.com/borisshoes/BorisLib#permission-nodes).
 
 ## Support
 Questions go to the [Discord](https://discord.gg/dTKPeNEg6r), and bug reports and suggestions go to [GitHub Issues](https://github.com/borisshoes/BorisLib/issues).

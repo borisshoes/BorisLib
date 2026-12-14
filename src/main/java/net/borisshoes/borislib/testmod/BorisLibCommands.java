@@ -4,7 +4,6 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
-import me.lucko.fabric.api.permissions.v0.Permissions;
 import net.borisshoes.borislib.BorisLib;
 import net.borisshoes.borislib.callbacks.ItemReturnTimerCallback;
 import net.borisshoes.borislib.conditions.*;
@@ -25,12 +24,16 @@ import net.borisshoes.borislib.utils.MathUtils;
 import net.borisshoes.borislib.utils.MinecraftUtils;
 import net.borisshoes.borislib.utils.ParticleEffectUtils;
 import net.borisshoes.borislib.utils.TextUtils;
+import net.fabricmc.fabric.api.permission.v1.PermissionPredicates;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.DimensionArgument;
 import net.minecraft.commands.arguments.ParticleArgument;
+import net.minecraft.commands.arguments.selector.EntitySelector;
+import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -57,41 +60,41 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
-import static com.mojang.brigadier.arguments.BoolArgumentType.bool;
-import static com.mojang.brigadier.arguments.BoolArgumentType.getBool;
-import static com.mojang.brigadier.arguments.FloatArgumentType.floatArg;
-import static com.mojang.brigadier.arguments.FloatArgumentType.getFloat;
-import static com.mojang.brigadier.arguments.IntegerArgumentType.getInteger;
-import static com.mojang.brigadier.arguments.IntegerArgumentType.integer;
-import static com.mojang.brigadier.arguments.StringArgumentType.*;
 import static net.borisshoes.borislib.BorisLib.*;
 import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
+import static net.minecraft.commands.arguments.BooleanArgument.bool;
+import static net.minecraft.commands.arguments.BooleanArgument.getBool;
 import static net.minecraft.commands.arguments.EntityArgument.entity;
 import static net.minecraft.commands.arguments.EntityArgument.getEntity;
+import static net.minecraft.commands.arguments.FloatArgument.floatArg;
+import static net.minecraft.commands.arguments.FloatArgument.getFloat;
 import static net.minecraft.commands.arguments.IdentifierArgument.getId;
 import static net.minecraft.commands.arguments.IdentifierArgument.id;
+import static net.minecraft.commands.arguments.IntegerArgument.getInteger;
+import static net.minecraft.commands.arguments.IntegerArgument.integer;
+import static net.minecraft.commands.arguments.StringArgument.*;
 import static net.minecraft.commands.arguments.item.ItemArgument.getItem;
 import static net.minecraft.commands.arguments.item.ItemArgument.item;
 
 public class BorisLibCommands {
    public static void register(CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext access, Commands.CommandSelection env){
       dispatcher.register(literal("borislib")
-            .requires(Permissions.require(MOD_ID + ".borislib", PermissionLevel.ALL))
+            .requires(PermissionPredicates.require(Identifier.fromNamespaceAndPath(MOD_ID, "borislib"), PermissionLevel.ALL))
             .executes(BorisLibCommands::getVersion)
             .then(literal("player")
-                  .requires(Permissions.require(MOD_ID + ".player", PermissionLevel.GAMEMASTERS))
-                  .then(argument("player", string()).suggests(MinecraftUtils::getPlayerSuggestions)
+                  .requires(PermissionPredicates.require(Identifier.fromNamespaceAndPath(MOD_ID, "player"), PermissionLevel.GAMEMASTERS))
+                  .then(argument("player", string()).suggests(SuggestionProviders.serverOnly((server, ctx, builder) -> MinecraftUtils.getPlayerSuggestions(ctx, builder)))
                         .executes(context -> BorisLibCommands.playerInfo(context, getString(context, "player")))))
             .then(literal("condition")
-                  .requires(Permissions.require(MOD_ID + ".condition", PermissionLevel.GAMEMASTERS))
+                  .requires(PermissionPredicates.require(Identifier.fromNamespaceAndPath(MOD_ID, "condition"), PermissionLevel.GAMEMASTERS))
                   .then(literal("add")
-                        .requires(Permissions.require(MOD_ID + ".condition.add", PermissionLevel.GAMEMASTERS))
+                        .requires(PermissionPredicates.require(Identifier.fromNamespaceAndPath(MOD_ID, "condition.add"), PermissionLevel.GAMEMASTERS))
                         .then(argument("entity", entity())
-                              .then(argument("condition", id()).suggests(BorisLibCommands::suggestConditions)
+                              .then(argument("condition", id()).suggests(SuggestionProviders.serverOnly((server, ctx, builder) -> BorisLibCommands.suggestConditions(ctx, builder)))
                                     .then(argument("value", string())
                                           .then(argument("duration", integer(ConditionInstance.INFINITE_DURATION))
-                                                .then(argument("operation", string()).suggests(BorisLibCommands::suggestOperations)
+                                                .then(argument("operation", string()).suggests(SuggestionProviders.serverOnly((server, ctx, builder) -> BorisLibCommands.suggestOperations(ctx, builder)))
                                                       .then(argument("particles", bool())
                                                             .then(argument("stacking", bool())
                                                                   .then(argument("persistent", bool())
@@ -109,106 +112,106 @@ public class BorisLibCommands {
                                                             .then(argument("name", greedyString())
                                                                   .executes(BorisLibCommands::conditionAddShort)))))))))
                   .then(literal("remove")
-                        .requires(Permissions.require(MOD_ID + ".condition.remove", PermissionLevel.GAMEMASTERS))
+                        .requires(PermissionPredicates.require(Identifier.fromNamespaceAndPath(MOD_ID, "condition.remove"), PermissionLevel.GAMEMASTERS))
                         .then(argument("entity", entity())
-                              .then(argument("condition", id()).suggests(BorisLibCommands::suggestConditions)
-                                    .then(argument("identifier", id()).suggests(BorisLibCommands::suggestInstanceIds)
+                              .then(argument("condition", id()).suggests(SuggestionProviders.serverOnly((server, ctx, builder) -> BorisLibCommands.suggestConditions(ctx, builder)))
+                                    .then(argument("identifier", id()).suggests(SuggestionProviders.serverOnly((server, ctx, builder) -> BorisLibCommands.suggestInstanceIds(ctx, builder)))
                                           .executes(BorisLibCommands::conditionRemove)))))
                   .then(literal("clear")
-                        .requires(Permissions.require(MOD_ID + ".condition.clear", PermissionLevel.GAMEMASTERS))
+                        .requires(PermissionPredicates.require(Identifier.fromNamespaceAndPath(MOD_ID, "condition.clear"), PermissionLevel.GAMEMASTERS))
                         .then(argument("entity", entity())
-                              .then(argument("condition", id()).suggests(BorisLibCommands::suggestConditions)
+                              .then(argument("condition", id()).suggests(SuggestionProviders.serverOnly((server, ctx, builder) -> BorisLibCommands.suggestConditions(ctx, builder)))
                                     .executes(BorisLibCommands::conditionClear))))
                   .then(literal("get")
-                        .requires(Permissions.require(MOD_ID + ".condition.get", PermissionLevel.GAMEMASTERS))
+                        .requires(PermissionPredicates.require(Identifier.fromNamespaceAndPath(MOD_ID, "condition.get"), PermissionLevel.GAMEMASTERS))
                         .then(argument("entity", entity())
-                              .then(argument("condition", id()).suggests(BorisLibCommands::suggestConditions)
+                              .then(argument("condition", id()).suggests(SuggestionProviders.serverOnly((server, ctx, builder) -> BorisLibCommands.suggestConditions(ctx, builder)))
                                     .executes(BorisLibCommands::conditionGet))))
                   .then(literal("getInstance")
-                        .requires(Permissions.require(MOD_ID + ".condition.getinstance", PermissionLevel.GAMEMASTERS))
+                        .requires(PermissionPredicates.require(Identifier.fromNamespaceAndPath(MOD_ID, "condition.getinstance"), PermissionLevel.GAMEMASTERS))
                         .then(argument("entity", entity())
-                              .then(argument("condition", id()).suggests(BorisLibCommands::suggestConditions)
-                                    .then(argument("identifier", id()).suggests(BorisLibCommands::suggestInstanceIds)
+                              .then(argument("condition", id()).suggests(SuggestionProviders.serverOnly((server, ctx, builder) -> BorisLibCommands.suggestConditions(ctx, builder)))
+                                    .then(argument("identifier", id()).suggests(SuggestionProviders.serverOnly((server, ctx, builder) -> BorisLibCommands.suggestInstanceIds(ctx, builder)))
                                           .executes(BorisLibCommands::conditionGetInstance)))))
                   .then(literal("getInstances")
-                        .requires(Permissions.require(MOD_ID + ".condition.getinstances", PermissionLevel.GAMEMASTERS))
+                        .requires(PermissionPredicates.require(Identifier.fromNamespaceAndPath(MOD_ID, "condition.getinstances"), PermissionLevel.GAMEMASTERS))
                         .then(argument("entity", entity())
-                              .then(argument("condition", id()).suggests(BorisLibCommands::suggestConditions)
+                              .then(argument("condition", id()).suggests(SuggestionProviders.serverOnly((server, ctx, builder) -> BorisLibCommands.suggestConditions(ctx, builder)))
                                     .executes(BorisLibCommands::conditionGetInstances))))
                   .then(literal("prune")
-                        .requires(Permissions.require(MOD_ID + ".condition.prune", PermissionLevel.GAMEMASTERS))
+                        .requires(PermissionPredicates.require(Identifier.fromNamespaceAndPath(MOD_ID, "condition.prune"), PermissionLevel.GAMEMASTERS))
                         .then(argument("days", integer(1))
                               .executes(BorisLibCommands::conditionPrune))))
-            .then(literal("testmod").requires(source -> Permissions.require(MOD_ID + ".testmod", PermissionLevel.GAMEMASTERS).test(source)
-                        && BorisLib.CONFIG != null && BorisLib.CONFIG.getBoolean(BorisLib.TESTMOD_FEATURES_ENABLED))
+            .then(literal("testmod").requires(PermissionPredicates.custom(permissions -> permissions.checkPermission(Identifier.fromNamespaceAndPath(MOD_ID, "testmod"), PermissionLevel.GAMEMASTERS)
+                        && BorisLib.CONFIG != null && BorisLib.CONFIG.getBoolean(BorisLib.TESTMOD_FEATURES_ENABLED), false))
                   .then(literal("worldcallback")
-                        .requires(Permissions.require(MOD_ID + ".testmod.worldcallback", PermissionLevel.GAMEMASTERS))
+                        .requires(PermissionPredicates.require(Identifier.fromNamespaceAndPath(MOD_ID, "testmod.worldcallback"), PermissionLevel.GAMEMASTERS))
                         .then(argument("ticks", integer(0))
                               .executes(context -> BorisLibCommands.worldCallback(context, getInteger(context, "ticks")))))
                   .then(literal("servercallback")
-                        .requires(Permissions.require(MOD_ID + ".testmod.servercallback", PermissionLevel.GAMEMASTERS))
+                        .requires(PermissionPredicates.require(Identifier.fromNamespaceAndPath(MOD_ID, "testmod.servercallback"), PermissionLevel.GAMEMASTERS))
                         .then(argument("ticks", integer(0))
                               .executes(context -> BorisLibCommands.serverCallback(context, getInteger(context, "ticks")))))
                   .then(literal("pagedgui")
-                        .requires(Permissions.require(MOD_ID + ".testmod.pagedgui", PermissionLevel.GAMEMASTERS))
+                        .requires(PermissionPredicates.require(Identifier.fromNamespaceAndPath(MOD_ID, "testmod.pagedgui"), PermissionLevel.GAMEMASTERS))
                         .executes(BorisLibCommands::pagedGui))
                   .then(literal("particlestress")
-                        .requires(Permissions.require(MOD_ID + ".testmod.particlestress", PermissionLevel.GAMEMASTERS))
+                        .requires(PermissionPredicates.require(Identifier.fromNamespaceAndPath(MOD_ID, "testmod.particlestress"), PermissionLevel.GAMEMASTERS))
                         .executes(BorisLibCommands::particleStress))
                   .then(literal("particledensity")
-                        .requires(Permissions.require(MOD_ID + ".testmod.particledensity", PermissionLevel.GAMEMASTERS))
-                        .then(argument("particle_type", ParticleArgument.particle(access))
+                        .requires(PermissionPredicates.require(Identifier.fromNamespaceAndPath(MOD_ID, "testmod.particledensity"), PermissionLevel.GAMEMASTERS))
+                        .then(argument("particle_type", ParticleArgument.particle())
                               .then(argument("radius", floatArg(0.1f))
                                     .then(argument("count", integer(1))
                                           .then(argument("duration", integer(1))
                                                 .executes(context -> BorisLibCommands.particleDensity(context, ParticleArgument.getParticle(context, "particle_type"), getFloat(context, "radius"), getInteger(context, "count"), getInteger(context, "duration"))))))))
                   .then(literal("returnitem")
-                        .requires(Permissions.require(MOD_ID + ".testmod.returnitem", PermissionLevel.GAMEMASTERS))
-                        .then(argument("item", item(access))
+                        .requires(PermissionPredicates.require(Identifier.fromNamespaceAndPath(MOD_ID, "testmod.returnitem"), PermissionLevel.GAMEMASTERS))
+                        .then(argument("item", item())
                               .then(argument("count", integer(1))
                                     .then(argument("delay", integer(0))
                                           .then(argument("slot", integer(-1))
                                                 .executes(context -> BorisLibCommands.returnItem(context, getItem(context, "item").createItemStack(getInteger(context, "count")), getInteger(context, "delay"), getInteger(context, "slot"))))))))
                   .then(literal("returnitem")
-                        .requires(Permissions.require(MOD_ID + ".testmod.returnitem", PermissionLevel.GAMEMASTERS))
-                        .then(argument("item", item(access))
+                        .requires(PermissionPredicates.require(Identifier.fromNamespaceAndPath(MOD_ID, "testmod.returnitem"), PermissionLevel.GAMEMASTERS))
+                        .then(argument("item", item())
                               .then(argument("count", integer(1))
                                     .executes(context -> BorisLibCommands.returnItem2(context, getItem(context, "item").createItemStack(getInteger(context, "count")))))))
                   .then(literal("energybar")
-                        .requires(Permissions.require(MOD_ID + ".testmod.energybar", PermissionLevel.GAMEMASTERS))
+                        .requires(PermissionPredicates.require(Identifier.fromNamespaceAndPath(MOD_ID, "testmod.energybar"), PermissionLevel.GAMEMASTERS))
                         .then(argument("prefix", word())
                               .then(argument("suffix", word())
                                     .executes(context -> BorisLibCommands.energyBar(context, getString(context, "prefix"), getString(context, "suffix"))))))
                   .then(literal("marker")
-                        .requires(Permissions.require(MOD_ID + ".testmod.marker", PermissionLevel.GAMEMASTERS))
+                        .requires(PermissionPredicates.require(Identifier.fromNamespaceAndPath(MOD_ID, "testmod.marker"), PermissionLevel.GAMEMASTERS))
                         .then(literal("place")
-                              .requires(Permissions.require(MOD_ID + ".testmod.marker.place", PermissionLevel.GAMEMASTERS))
+                              .requires(PermissionPredicates.require(Identifier.fromNamespaceAndPath(MOD_ID, "testmod.marker.place"), PermissionLevel.GAMEMASTERS))
                               .then(argument("name", word())
                                     .executes(context -> BorisLibCommands.placeMarker(context, getString(context, "name")))))
                         .then(literal("remove")
-                              .requires(Permissions.require(MOD_ID + ".testmod.marker.remove", PermissionLevel.GAMEMASTERS))
+                              .requires(PermissionPredicates.require(Identifier.fromNamespaceAndPath(MOD_ID, "testmod.marker.remove"), PermissionLevel.GAMEMASTERS))
                               .then(argument("name", word())
                                     .executes(context -> BorisLibCommands.removeMarker(context, getString(context, "name")))))
                         .then(literal("list")
-                              .requires(Permissions.require(MOD_ID + ".testmod.marker.list", PermissionLevel.GAMEMASTERS))
+                              .requires(PermissionPredicates.require(Identifier.fromNamespaceAndPath(MOD_ID, "testmod.marker.list"), PermissionLevel.GAMEMASTERS))
                               .executes(BorisLibCommands::listMarkers)))
                   .then(literal("timestamp")
-                        .requires(Permissions.require(MOD_ID + ".testmod.timestamp", PermissionLevel.GAMEMASTERS))
+                        .requires(PermissionPredicates.require(Identifier.fromNamespaceAndPath(MOD_ID, "testmod.timestamp"), PermissionLevel.GAMEMASTERS))
                         .then(literal("mark")
-                              .requires(Permissions.require(MOD_ID + ".testmod.timestamp.mark", PermissionLevel.GAMEMASTERS))
+                              .requires(PermissionPredicates.require(Identifier.fromNamespaceAndPath(MOD_ID, "testmod.timestamp.mark"), PermissionLevel.GAMEMASTERS))
                               .executes(BorisLibCommands::setTimestamp))
                         .then(literal("read")
-                              .requires(Permissions.require(MOD_ID + ".testmod.timestamp.read", PermissionLevel.GAMEMASTERS))
+                              .requires(PermissionPredicates.require(Identifier.fromNamespaceAndPath(MOD_ID, "testmod.timestamp.read"), PermissionLevel.GAMEMASTERS))
                               .executes(BorisLibCommands::readTimestamp)))
                   .then(literal("sequence")
-                        .requires(Permissions.require(MOD_ID + ".testmod.sequence", PermissionLevel.GAMEMASTERS))
+                        .requires(PermissionPredicates.require(Identifier.fromNamespaceAndPath(MOD_ID, "testmod.sequence"), PermissionLevel.GAMEMASTERS))
                         .then(literal("cancel")
-                              .requires(Permissions.require(MOD_ID + ".testmod.sequence.cancel", PermissionLevel.GAMEMASTERS))
+                              .requires(PermissionPredicates.require(Identifier.fromNamespaceAndPath(MOD_ID, "testmod.sequence.cancel"), PermissionLevel.GAMEMASTERS))
                               .executes(BorisLibCommands::sequenceCancel))
                         .then(literal("cutscene")
-                              .requires(Permissions.require(MOD_ID + ".testmod.sequence.cutscene", PermissionLevel.GAMEMASTERS))
+                              .requires(PermissionPredicates.require(Identifier.fromNamespaceAndPath(MOD_ID, "testmod.sequence.cutscene"), PermissionLevel.GAMEMASTERS))
                               .then(argument("mannequin", bool())
-                                    .then(argument("interpolation", word()).suggests(BorisLibCommands::suggestInterpTypes)
+                                    .then(argument("interpolation", word()).suggests(SuggestionProviders.serverOnly((server, ctx, builder) -> BorisLibCommands.suggestInterpTypes(ctx, builder)))
                                           .then(argument("duration", integer(20, 1200))
                                                 .executes(context -> BorisLibCommands.sequenceCutscene(
                                                       context,
@@ -224,7 +227,7 @@ public class BorisLibCommands {
                                                             getInteger(context, "duration"),
                                                             DimensionArgument.getDimension(context, "dimension"))))))))
                         .then(literal("iframe")
-                              .requires(Permissions.require(MOD_ID + ".testmod.sequence.iframe", PermissionLevel.GAMEMASTERS))
+                              .requires(PermissionPredicates.require(Identifier.fromNamespaceAndPath(MOD_ID, "testmod.sequence.iframe"), PermissionLevel.GAMEMASTERS))
                               .then(argument("immune", bool())
                                     .then(argument("freeze", bool())
                                           .then(argument("path", bool())
@@ -238,7 +241,7 @@ public class BorisLibCommands {
                                                                   getBool(context, "lockCamera"),
                                                                    getInteger(context, "duration")))))))))
                         .then(literal("ghost")
-                              .requires(Permissions.require(MOD_ID + ".testmod.sequence.ghost", PermissionLevel.GAMEMASTERS))
+                              .requires(PermissionPredicates.require(Identifier.fromNamespaceAndPath(MOD_ID, "testmod.sequence.ghost"), PermissionLevel.GAMEMASTERS))
                               .then(argument("anchor", bool())
                                     .then(argument("range", floatArg(1f))
                                           .then(argument("duration", integer(20, 6000))
@@ -249,20 +252,20 @@ public class BorisLibCommands {
                                                       getInteger(context, "duration"))))))))
             )
             .then(literal("reload")
-                  .requires(Permissions.require(MOD_ID + ".reload", PermissionLevel.GAMEMASTERS))
+                  .requires(PermissionPredicates.require(Identifier.fromNamespaceAndPath(MOD_ID, "reload"), PermissionLevel.GAMEMASTERS))
                   .executes(BorisLibCommands::reloadConfig))
       );
       
       dispatcher.register(BorisLib.CONFIG.generateCommand("borislib", "config"));
 
       dispatcher.register(literal("conditions")
-            .requires(Permissions.require(MOD_ID + ".conditions", PermissionLevel.ALL))
+            .requires(PermissionPredicates.require(Identifier.fromNamespaceAndPath(MOD_ID, "conditions"), PermissionLevel.ALL))
             .executes(BorisLibCommands::conditionsGui)
             .then(literal("list")
-                  .requires(Permissions.require(MOD_ID + ".conditions.list", PermissionLevel.ALL))
+                  .requires(PermissionPredicates.require(Identifier.fromNamespaceAndPath(MOD_ID, "conditions.list"), PermissionLevel.ALL))
                   .executes(BorisLibCommands::conditionsList))
             .then(literal("bars")
-                  .requires(Permissions.require(MOD_ID + ".conditions.bars", PermissionLevel.ALL))
+                  .requires(PermissionPredicates.require(Identifier.fromNamespaceAndPath(MOD_ID, "conditions.bars"), PermissionLevel.ALL))
                   .executes(BorisLibCommands::conditionsBars)));
    }
 
@@ -568,7 +571,7 @@ public class BorisLibCommands {
       return 0;
    }
    
-   private static CompletableFuture<Suggestions> suggestConditions(CommandContext<CommandSourceStack> context, SuggestionsBuilder builder){
+   private static CompletableFuture<Suggestions> suggestConditions(CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder){
       String start = builder.getRemaining().toLowerCase(Locale.ROOT);
       for(Identifier id : BorisLib.CONDITIONS.keySet()){
          String full = id.toString();
@@ -580,7 +583,7 @@ public class BorisLibCommands {
       return builder.buildFuture();
    }
    
-   private static CompletableFuture<Suggestions> suggestOperations(CommandContext<CommandSourceStack> context, SuggestionsBuilder builder){
+   private static CompletableFuture<Suggestions> suggestOperations(CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder){
       String start = builder.getRemaining().toLowerCase(Locale.ROOT);
       for(AttributeModifier.Operation op : AttributeModifier.Operation.values()){
          String s = op.name().toLowerCase(Locale.ROOT);
@@ -589,9 +592,11 @@ public class BorisLibCommands {
       return builder.buildFuture();
    }
    
-   private static CompletableFuture<Suggestions> suggestInstanceIds(CommandContext<CommandSourceStack> context, SuggestionsBuilder builder){
+   private static CompletableFuture<Suggestions> suggestInstanceIds(CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder){
       try{
-         Entity target = getEntity(context, "entity");
+         // Suggestions run with a SuggestionContext, so the selector is resolved as the typing player would run it
+         if(!(context.getSource().entity() instanceof ServerPlayer player)) return builder.buildFuture();
+         Entity target = context.getArgument("entity", EntitySelector.class).findSingleEntity(player.createCommandSourceStack());
          Identifier condId = getId(context, "condition");
          Holder<Condition> holder = resolveCondition(condId);
          if(holder != null && target instanceof LivingEntity){
@@ -901,7 +906,7 @@ public class BorisLibCommands {
    
    // ═══════════════════════ sequence testmod suggest helpers ═════════════════════
    
-   private static CompletableFuture<Suggestions> suggestInterpTypes(CommandContext<CommandSourceStack> context, SuggestionsBuilder builder){
+   private static CompletableFuture<Suggestions> suggestInterpTypes(CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder){
       String start = builder.getRemaining().toLowerCase(Locale.ROOT);
       for(InterpolationType type : InterpolationType.values()){
          String s = type.name();

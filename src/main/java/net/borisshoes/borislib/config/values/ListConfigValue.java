@@ -1,12 +1,13 @@
 package net.borisshoes.borislib.config.values;
 
 import com.mojang.brigadier.arguments.ArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import net.borisshoes.borislib.config.ConfigValue;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.arguments.StringArgument;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
@@ -52,17 +53,17 @@ public class ListConfigValue<G, T extends ConfigValue<G>> extends ConfigValue<Li
    
    @Override
    public ArgumentType<?> getArgumentType(){
-      return StringArgumentType.greedyString();
+      return StringArgument.greedyString();
    }
    
    @Override
    public List<G> parseArgumentValue(CommandContext<CommandSourceStack> ctx){
-      String str = StringArgumentType.getString(ctx, name);
+      String str = StringArgument.getString(ctx, name);
       return getFromString(str);
    }
    
    @Override
-   public CompletableFuture<Suggestions> getSuggestions(CommandContext<CommandSourceStack> ctx, SuggestionsBuilder builder){
+   public CompletableFuture<Suggestions> getSuggestions(CommandContext<? extends SuggestionContext> ctx, SuggestionsBuilder builder){
       return builder.buildFuture();
    }
    
