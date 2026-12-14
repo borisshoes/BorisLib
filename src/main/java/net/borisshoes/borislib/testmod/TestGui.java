@@ -7,6 +7,7 @@ import net.borisshoes.borislib.gui.GuiSort;
 import net.borisshoes.borislib.gui.PagedGui;
 import net.borisshoes.borislib.utils.MinecraftUtils;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.TextColor;
@@ -39,6 +40,7 @@ public class TestGui extends PagedGui<Item> {
          GuiElementBuilder builder = GuiElementBuilder.from(item.getDefaultInstance());
          builder.setName(Component.translatable(item.getDescriptionId()).withColor(0x00ff00));
          builder.addLoreLine(Component.literal("Hi there!"));
+         builder.setComponent(DataComponents.TOOLTIP_DISPLAY, GraphicalItem.NO_SPLIT_TOOLTIP);
          return builder;
       });
       

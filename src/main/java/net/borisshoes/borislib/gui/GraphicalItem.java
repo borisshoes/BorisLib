@@ -2,6 +2,7 @@ package net.borisshoes.borislib.gui;
 
 import eu.pb4.polymer.core.api.item.PolymerItem;
 import eu.pb4.polymer.resourcepack.api.PolymerResourcePackUtils;
+import it.unimi.dsi.fastutil.objects.ReferenceSortedSets;
 import net.borisshoes.borislib.BorisLib;
 import net.fabricmc.fabric.api.networking.v1.context.PacketContext;
 import net.minecraft.core.HolderLookup;
@@ -26,6 +27,12 @@ import static net.borisshoes.borislib.BorisLib.*;
 public class GraphicalItem extends Item implements PolymerItem {
    
    public static final String GRAPHICS_TAG = "graphic_id";
+   
+   /**
+    * Tooltip display that opts out of the 26.4 automatic lore wrapping, so lines are only split on {@code \n}.
+    * Applied to every graphical item; use it for other GUI stacks too.
+    */
+   public static final TooltipDisplay NO_SPLIT_TOOLTIP = new TooltipDisplay(false, false, ReferenceSortedSets.emptySet());
    
    public static final GraphicElement CONFIRM = registerGraphicItem(new GraphicElement(Identifier.fromNamespaceAndPath(MOD_ID, "confirm"), Items.STRUCTURE_VOID, false));
    public static final GraphicElement CONFIRM_COLOR = registerGraphicItem(new GraphicElement(Identifier.fromNamespaceAndPath(MOD_ID, "confirm_color"), Items.STRUCTURE_VOID, true));
@@ -208,6 +215,7 @@ public class GraphicalItem extends Item implements PolymerItem {
    public static ItemStack with(GraphicElement id){
       ItemStack stack = new ItemStack(BorisLib.GRAPHICAL_ITEM);
       BORISLIB_ITEM_DATA.putProperty(stack, GRAPHICS_TAG, id.id().toString());
+      stack.set(DataComponents.TOOLTIP_DISPLAY, NO_SPLIT_TOOLTIP);
       return stack;
    }
    
@@ -215,7 +223,7 @@ public class GraphicalItem extends Item implements PolymerItem {
       ItemStack stack = new ItemStack(BorisLib.GRAPHICAL_ITEM);
       BORISLIB_ITEM_DATA.putProperty(stack, GRAPHICS_TAG, id.id().toString());
       stack.set(DataComponents.DYED_COLOR, new DyedItemColor(color));
-      stack.set(DataComponents.TOOLTIP_DISPLAY, TooltipDisplay.DEFAULT.withHidden(DataComponents.DYED_COLOR, true));
+      stack.set(DataComponents.TOOLTIP_DISPLAY, NO_SPLIT_TOOLTIP.withHidden(DataComponents.DYED_COLOR, true));
       return stack;
    }
    

@@ -59,7 +59,7 @@ public class ConditionGui extends PagedGui<ConditionInstance> {
    }
 
    private GuiElementBuilder buildTotalsItem(){
-      GuiElementBuilder head = new GuiElementBuilder(Items.PLAYER_HEAD).setProfile(getPlayer().getGameProfile()).hideDefaultTooltip();
+      GuiElementBuilder head = new GuiElementBuilder(Items.PLAYER_HEAD).setProfile(getPlayer().getGameProfile()).hideDefaultTooltip().splitLines(false);
       head.setName(Component.translatable("gui.borislib.conditions.totals").withColor(TextColor.GOLD));
       List<Component> totals = ConditionDisplay.totals(getPlayer(), ConditionDisplay.showsIcons(getPlayer()));
       if(totals.isEmpty()){
@@ -73,7 +73,7 @@ public class ConditionGui extends PagedGui<ConditionInstance> {
 
    private GuiElementBuilder buildInstanceItem(ConditionInstance instance){
       Condition condition = instance.getCondition().value();
-      GuiElementBuilder item = icon(condition).hideDefaultTooltip();
+      GuiElementBuilder item = icon(condition).hideDefaultTooltip().splitLines(false);
       item.setName(ConditionDisplay.label(instance, ConditionDisplay.categoryColor(condition.getCategory())));
       item.addLoreLine(line("gui.borislib.conditions.condition", ConditionDisplay.withIcon(condition,
             condition.getName().withColor(ConditionDisplay.categoryColor(condition.getCategory())), ConditionDisplay.showsIcons(getPlayer()))));

@@ -55,7 +55,7 @@ public class GuiHelper {
          if(borderText.getString().isEmpty()){
             menuItem.hideTooltip();
          }else{
-            menuItem.setName(borderText).hideDefaultTooltip();
+            menuItem.setName(borderText).hideDefaultTooltip().splitLines(false);
             if(lore != null && !lore.isEmpty()){
                for(Component text : lore){
                   menuItem.addLoreLine(text);

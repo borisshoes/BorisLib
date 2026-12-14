@@ -402,6 +402,8 @@ Condition names are translated from `condition.<namespace>.<path>.name` and `con
 #### Graphical items
 `GraphicalItem.with(element)` returns an item stack that shows a custom texture to players with the resource pack and a vanilla item to everyone else. `GraphicalItem.withColor(element, rgb)` does the same for dyeable elements, and players without the pack get the closest dyed vanilla item.
 
+Since 26.4 the client wraps lore lines wider than 170 pixels, whatever the GUI scale. Both methods opt their stacks out of this (`split_lines: false` in the `tooltip_display` component), so lines only break on `\n`. Use `GraphicalItem.NO_SPLIT_TOOLTIP` to opt out other GUI stacks. sgui's `hideDefaultTooltip()` replaces the tooltip display, so add `.splitLines(false)` after it, as BorisLib's own GUIs do.
+
 | Elements | Use |
 |---|---|
 | `CONFIRM`, `CANCEL` and their `_COLOR` variants | Confirm and cancel buttons |

@@ -104,7 +104,7 @@ public class PagedGui<T> extends PagedGuiBase {
    }
    
    protected GuiElementBuilder createSortItem(){
-      GuiElementBuilder sortBuilt = GuiElementBuilder.from(GraphicalItem.with(GraphicalItem.SORT)).hideDefaultTooltip();
+      GuiElementBuilder sortBuilt = GuiElementBuilder.from(GraphicalItem.with(GraphicalItem.SORT)).hideDefaultTooltip().splitLines(false);
       sortBuilt.setName(Component.translatable("gui.borislib.sort").withColor(primaryTextColor));
       sortBuilt.addLoreLine(Component.translatable("text.borislib.two_elements",
             Component.translatable("gui.borislib.click").withColor(action1TextColor),
@@ -124,7 +124,7 @@ public class PagedGui<T> extends PagedGuiBase {
    }
    
    protected GuiElementBuilder createFilterItem(){
-      GuiElementBuilder filterBuilt = GuiElementBuilder.from(GraphicalItem.with(GraphicalItem.FILTER)).hideDefaultTooltip();
+      GuiElementBuilder filterBuilt = GuiElementBuilder.from(GraphicalItem.with(GraphicalItem.FILTER)).hideDefaultTooltip().splitLines(false);
       filterBuilt.setName(Component.translatable("gui.borislib.filter").withColor(primaryTextColor));
       filterBuilt.addLoreLine(Component.translatable("text.borislib.two_elements",
             Component.translatable("gui.borislib.click").withColor(action1TextColor),
