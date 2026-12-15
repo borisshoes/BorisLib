@@ -4,12 +4,14 @@ import net.borisshoes.borislib.BorisLib;
 import net.borisshoes.borislib.callbacks.ItemReturnTimerCallback;
 import net.borisshoes.borislib.callbacks.PendingItemReturns;
 import net.borisshoes.borislib.datastorage.DataAccess;
+import net.borisshoes.borislib.utils.MinecraftUtils;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -72,6 +74,81 @@ public class ItemReturnGameTests {
          helper.assertValueEqual(inv.countItem(Items.DIAMOND), 70, "diamonds delivered once there is room");
          helper.assertTrue(pending(player.getUUID()).isEmpty(), "nothing left owed");
       });
+   }
+
+   private static void fillWithStone(Inventory inv){
+      for(int i = 0; i < Inventory.INVENTORY_SIZE; i++){
+         inv.setItem(i, new ItemStack(Items.STONE, 64));
+      }
+   }
+
+   @GameTest(maxTicks = 80)
+   public void creativePlayerKeepsWhatDoesNotFitOwed(GameTestHelper helper){
+      ServerPlayer player = onlinePlayer(helper);
+      helper.assertTrue(player.hasInfiniteMaterials(), "mock player joins in creative");
+      Inventory inv = player.getInventory();
+      fillWithStone(inv);
+      inv.setItem(5, new ItemStack(Items.DIAMOND, 54));
+
+      // Room for 10 more diamonds; Inventory.add would void the other 60
+      PendingItemReturns.queue(player.getUUID(), new ItemStack(Items.DIAMOND, 70), -1);
+      helper.assertValueEqual(inv.countItem(Items.DIAMOND), 64, "only what fits is handed over");
+      List<ItemStack> items = pending(player.getUUID()).getItems();
+      helper.assertValueEqual(items.stream().mapToInt(ItemStack::getCount).sum(), 60, "the rest stays owed");
+
+      inv.setItem(3, ItemStack.EMPTY);
+      helper.succeedWhen(() -> {
+         helper.assertValueEqual(inv.countItem(Items.DIAMOND), 124, "the rest is delivered once there is room");
+         helper.assertTrue(pending(player.getUUID()).isEmpty(), "nothing left owed");
+      });
+   }
+
+   @GameTest(maxTicks = 700)
+   public void creativePlayerWithFullInventoryIsNeverDroppedItems(GameTestHelper helper){
+      ServerPlayer player = onlinePlayer(helper);
+      Inventory inv = player.getInventory();
+      fillWithStone(inv);
+      PendingItemReturns.queue(player.getUUID(), new ItemStack(Items.DIAMOND, 5), -1);
+
+      // Past the 30 failed attempts after which a survival player's items are dropped
+      helper.runAfterDelay(30 * PendingItemReturns.RETRY_INTERVAL + 40, () -> {
+         helper.assertValueEqual(pending(player.getUUID()).getItems().size(), 1, "the diamonds are still owed");
+         helper.assertTrue(helper.getLevel().getEntitiesOfClass(ItemEntity.class, player.getBoundingBox().inflate(8)).isEmpty(), "nothing was dropped");
+         helper.succeed();
+      });
+   }
+
+   @GameTest
+   public void insertIntoInventoryLeavesTheRestInTheStack(GameTestHelper helper){
+      ServerPlayer player = onlinePlayer(helper);
+      Inventory inv = player.getInventory();
+      fillWithStone(inv);
+      inv.setItem(8, new ItemStack(Items.DIAMOND, 60));
+      inv.setItem(20, ItemStack.EMPTY);
+
+      ItemStack stack = new ItemStack(Items.DIAMOND, 100);
+      helper.assertTrue(MinecraftUtils.insertIntoInventory(inv, stack, 20), "something was inserted");
+      helper.assertValueEqual(inv.getItem(20).getCount(), 64, "the preferred slot is filled first");
+      helper.assertValueEqual(inv.getItem(8).getCount(), 64, "then matching stacks");
+      helper.assertValueEqual(stack.getCount(), 32, "the rest is left in the stack");
+      helper.assertTrue(!MinecraftUtils.insertIntoInventory(inv, stack, -1), "nothing fits a full inventory");
+      helper.assertValueEqual(stack.getCount(), 32, "and nothing is voided");
+      helper.succeed();
+   }
+
+   @GameTest(maxTicks = 40)
+   public void returnItemsOwesACreativePlayerTheOverflow(GameTestHelper helper){
+      ServerPlayer player = onlinePlayer(helper);
+      Inventory inv = player.getInventory();
+      fillWithStone(inv);
+      inv.setItem(0, ItemStack.EMPTY);
+
+      MinecraftUtils.giveStacks(player, new ItemStack(Items.DIAMOND, 64), new ItemStack(Items.EMERALD, 3));
+      helper.assertValueEqual(inv.countItem(Items.DIAMOND), 64, "the diamonds fill the free slot");
+      List<ItemStack> owed = pending(player.getUUID()).getItems();
+      helper.assertTrue(owed.size() == 1 && owed.getFirst().is(Items.EMERALD) && owed.getFirst().getCount() == 3, "the emeralds are owed, got " + owed);
+      helper.assertTrue(helper.getLevel().getEntitiesOfClass(ItemEntity.class, player.getBoundingBox().inflate(8), e -> !e.getItem().is(Items.DIAMOND)).isEmpty(), "the emeralds were not dropped");
+      helper.succeed();
    }
 
    @GameTest

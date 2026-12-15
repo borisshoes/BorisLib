@@ -9,7 +9,9 @@ import com.mojang.datafixers.util.Either;
 import com.mojang.datafixers.util.Pair;
 import com.mojang.logging.LogUtils;
 import net.borisshoes.borislib.BorisLib;
+import net.borisshoes.borislib.callbacks.PendingItemReturns;
 import net.borisshoes.borislib.mixins.EntityAccessor;
+import net.borisshoes.borislib.mixins.InventoryAccessor;
 import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
@@ -455,7 +457,9 @@ public class MinecraftUtils {
    }
    
    /**
-    * Returns all items from a container to the player's inventory or drops them.
+    * Returns all items from a container to the player's inventory or drops them. A creative player's overflow is
+    * owed to them through {@link PendingItemReturns} instead of dropped, since a creative player with a full
+    * inventory deletes any item they pick up.
     *
     * @param inv    source container
     * @param player recipient player
@@ -466,9 +470,13 @@ public class MinecraftUtils {
          ItemStack stack = inv.getItem(i).copy();
          if(!stack.isEmpty()){
             inv.setItem(i, ItemStack.EMPTY);
-            
+
             ItemEntity itemEntity;
-            boolean bl = player.getInventory().add(stack);
+            boolean bl = insertIntoInventory(player.getInventory(), stack, -1);
+            if(!stack.isEmpty() && player.hasInfiniteMaterials() && player instanceof ServerPlayer){
+               PendingItemReturns.queue(player.getUUID(), stack, -1);
+               continue;
+            }
             if(!bl || !stack.isEmpty()){
                itemEntity = player.drop(stack, false, Prediction.SERVER_ONLY);
                if(itemEntity == null) continue;
@@ -485,7 +493,49 @@ public class MinecraftUtils {
          }
       }
    }
-   
+
+   /**
+    * Moves as much of a stack as fits into a player's inventory, filling matching stacks first and then empty
+    * slots like {@link Inventory#add(ItemStack)}, and leaves the rest in the stack. Unlike
+    * {@link Inventory#add(ItemStack)}, it never deletes what doesn't fit when the player has infinite materials
+    * (creative mode).
+    *
+    * @param inv      the player's inventory
+    * @param stack    the stack to insert; shrunk by the amount inserted
+    * @param prefSlot inventory slot to try first, or {@code -1} for none
+    * @return {@code true} if anything was inserted
+    */
+   public static boolean insertIntoInventory(Inventory inv, ItemStack stack, int prefSlot){
+      int before = stack.getCount();
+      if(!stack.isEmpty() && prefSlot >= 0 && prefSlot < inv.getContainerSize()){
+         moveIntoSlot(inv, stack, prefSlot);
+      }
+      while(!stack.isEmpty()){
+         int slot = inv.getSlotWithRemainingSpace(stack);
+         if(slot == -1) slot = inv.getFreeSlot();
+         if(slot == -1) break;
+         moveIntoSlot(inv, stack, slot);
+      }
+      if(stack.getCount() == before) return false;
+      inv.setChanged();
+      return true;
+   }
+
+   // Only ever moves what the slot has room for, so nothing reaches Inventory.add's creative branch that voids the rest
+   private static void moveIntoSlot(Inventory inv, ItemStack stack, int slot){
+      ItemStack inSlot = inv.getItem(slot);
+      if(inSlot.isEmpty()){
+         ItemStack placed = stack.split(inv.getMaxStackSize(stack));
+         placed.setPopTime(5);
+         inv.setItem(slot, placed);
+      }else if(((InventoryAccessor) inv).canAddMore(inSlot, stack)){
+         int moved = Math.min(stack.getCount(), inv.getMaxStackSize(inSlot) - inSlot.getCount());
+         inSlot.grow(moved);
+         inSlot.setPopTime(5);
+         stack.shrink(moved);
+      }
+   }
+
    /**
     * Attempts to remove a specific amount of an item from a player's inventory.
     *

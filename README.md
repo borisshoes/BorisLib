@@ -537,7 +537,7 @@ BorisLib.addLoginCallback(new RewardLoginCallback(player, 250));
 
 A callback that throws in `onLogin` is logged and kept for the next login. Callbacks that already ran are removed straight away, so they never run twice.
 
-Returning items is built in. `PendingItemReturns.queue` owes a stack to a player, online or offline. The items are kept in the player's data until they are actually in their inventory, so a restart or crash only delays them. Online, living players are retried once a second, the preferred slot first, and if their inventory stays full for 30 seconds the rest is dropped at their feet for them to pick up:
+Returning items is built in. `PendingItemReturns.queue` owes a stack to a player, online or offline. The items are kept in the player's data until they are actually in their inventory, so a restart or crash only delays them. Online, living players are retried once a second, the preferred slot first, and if their inventory stays full for 30 seconds the rest is dropped at their feet for them to pick up. Creative players are never given more than fits and never have items dropped (a creative player with a full inventory deletes what they pick up), so their items wait until there is room:
 ```java
 PendingItemReturns.queue(player.getUUID(), stack, -1); // -1 for no preferred slot; the stack is copied
 ```
@@ -595,7 +595,7 @@ The entry also holds the position and a `System.nanoTime()` timestamp. It is res
 
 | Class | Highlights |
 |---|---|
-| `MinecraftUtils` | `lasercast` (a raycast that returns every entity hit in order, with shield blocking, leniency and a hit limit), `giveStacks`, `removeItems`, `returnItems`, `getSimilarBlocks`, `isSpaceClearFor` and `hasGroundSupport` for safe teleports, `getClosestEntity`, `findLivingEntity`, `attributeEffect`, `addMaxAbsorption`, `getEnchantment`, `makeEnchantComponent`, `getAtlasedTexture` (an item or block sprite as a text component), `parseItemOrTag`, `getPlayerSuggestions` |
+| `MinecraftUtils` | `lasercast` (a raycast that returns every entity hit in order, with shield blocking, leniency and a hit limit), `giveStacks`, `removeItems`, `returnItems`, `insertIntoInventory` (adds what fits without the creative-mode deletion of `Inventory.add`), `getSimilarBlocks`, `isSpaceClearFor` and `hasGroundSupport` for safe teleports, `getClosestEntity`, `findLivingEntity`, `attributeEffect`, `addMaxAbsorption`, `getEnchantment`, `makeEnchantComponent`, `getAtlasedTexture` (an item or block sprite as a text component), `parseItemOrTag`, `getPlayerSuggestions` |
 | `MathUtils` | `inCone`, `distToLine`, `hitboxRaycast`, `randomSpherePoint`, `rotatePoint`, `mergeColinearLines`, `isLineInsideBlocks` |
 | `AlgoUtils` | `getWeightedOption` (weighted random, optionally seeded), `listToPage`, `randomlySpace`, `getUUID` (safe parsing), `convertToBase64` |
 | `TextUtils` | `energyBar` (an action bar progress bar), `parseString` (markup such as `[Hello](a) [World](cl)` to a component), `textToString`, `textToCode`, `intToRoman`, `readableInt`, `readableLong`, `readableDouble`, `getClosestFormatting`, `removeItalics`, `camelToSnake`, `getFormattedDimName` |

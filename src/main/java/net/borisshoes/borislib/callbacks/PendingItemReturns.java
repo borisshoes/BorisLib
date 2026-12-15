@@ -8,7 +8,7 @@ import net.borisshoes.borislib.datastorage.DataAccess;
 import net.borisshoes.borislib.datastorage.DataKey;
 import net.borisshoes.borislib.datastorage.DataRegistry;
 import net.borisshoes.borislib.datastorage.StorableData;
-import net.borisshoes.borislib.mixins.InventoryAccessor;
+import net.borisshoes.borislib.utils.MinecraftUtils;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtOps;
@@ -39,7 +39,9 @@ import static net.borisshoes.borislib.BorisLib.MOD_ID;
  * <p>This is the persisted backbone of {@link ItemReturnLoginCallback} and {@link ItemReturnTimerCallback}: an
  * owed item lives here, in the player's data file, until it is actually inside their inventory, so a restart or
  * crash only ever delays delivery. Online, living players are retried once a second; if their inventory stays
- * full for {@link #DROP_AFTER_ATTEMPTS} attempts, the rest is dropped at their feet for them to pick up.</p>
+ * full for {@link #DROP_AFTER_ATTEMPTS} attempts, the rest is dropped at their feet for them to pick up. Items are
+ * never dropped for a creative player, who would delete them by picking them up with a full inventory; they stay
+ * owed until there is room.</p>
  *
  * <p>Use {@link #queue(UUID, ItemStack, int)} directly when an item must survive a restart even before its first
  * delivery attempt. The player does not need to be online.</p>
@@ -49,7 +51,7 @@ public class PendingItemReturns implements StorableData {
    /** Server ticks between delivery attempts. */
    public static final int RETRY_INTERVAL = 20;
    /** Failed attempts on a full inventory before the remaining items are dropped at the player's feet. */
-   public static final int DROP_AFTER_ATTEMPTS = 30;
+   public static final int DROP_AFTER_ATTEMPTS = 600;
 
    /** Registered PLAYER key holding each player's queue. */
    public static final DataKey<PendingItemReturns> KEY = DataRegistry.register(DataKey.ofPlayer(Identifier.fromNamespaceAndPath(MOD_ID, "pending_items"), PendingItemReturns::new));
@@ -201,16 +203,8 @@ public class PendingItemReturns implements StorableData {
       for(int i = 0; i < pending.entries.size(); i++){
          Entry entry = pending.entries.get(i);
          ItemStack stack = entry.item();
-         int before = stack.getCount();
-         int slot = entry.prefSlot();
-         if(slot >= 0 && slot < inv.getContainerSize()){
-            ItemStack inSlot = inv.getItem(slot);
-            if(inSlot.isEmpty() || ((InventoryAccessor) inv).canAddMore(inSlot, stack)){
-               inv.add(slot, stack);
-            }
-         }
-         if(!stack.isEmpty()) inv.add(stack);
-         if(stack.getCount() != before) changed = true;
+         // Inventory.add would void whatever doesn't fit for a creative player
+         if(MinecraftUtils.insertIntoInventory(inv, stack, entry.prefSlot())) changed = true;
       }
 
       boolean leftover = false;
@@ -218,7 +212,8 @@ public class PendingItemReturns implements StorableData {
          if(!pending.entries.get(i).item().isEmpty()) leftover = true;
       }
       int failed = FAILED_ATTEMPTS.getOrDefault(playerId, 0) + 1;
-      if(leftover && !changed && failed >= DROP_AFTER_ATTEMPTS){
+      // A creative player with a full inventory deletes any item they pick up, so their items stay owed instead
+      if(leftover && !changed && failed >= DROP_AFTER_ATTEMPTS && !player.hasInfiniteMaterials()){
          for(Entry entry : pending.entries){
             if(entry.item().isEmpty()) continue;
             ItemEntity itemEntity = player.drop(entry.item().copy(), false, Prediction.SERVER_ONLY);
